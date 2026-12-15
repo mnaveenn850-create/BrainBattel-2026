@@ -16,8 +16,8 @@ async function createAdmin() {
         `);
 
         // Admin login credentials
-        const username = "admin";
-        const password = "BrainBattel@2026";
+        const username = "quiz";
+        const password = "quiz@2026";
 
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -40,7 +40,7 @@ async function createAdmin() {
         }
 
         console.log("Username:", username);
-        console.log("Password: BrainBattel@2026");
+        console.log("Password: quiz@2026");
 
     } catch (error) {
         console.error("Admin Creation Error:", error.message);
