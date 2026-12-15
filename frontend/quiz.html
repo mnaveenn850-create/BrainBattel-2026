@@ -740,9 +740,9 @@ const API = "https://brainbattel-2026.onrender.com/api";
 const MARKS = 5;
 
 const ROUND_INFO = {
-    1: {name:"Preliminary Round", difficulty:"Easy", total:20},
-    2: {name:"Technical Round", difficulty:"Medium", total:15},
-    3: {name:"Final Round", difficulty:"Hard", total:10}
+    1: {name:"Preliminary Round", total:20},
+    2: {name:"Technical Round", total:15},
+    3: {name:"Final Round", total:10}
 };
 
 let competitionId = null;
@@ -972,7 +972,7 @@ async function loadRounds() {
 
             option.value = r.round_id;
             option.textContent =
-                r.round_name + " - " + r.difficulty;
+                r.round_name;
 
             select.appendChild(option);
 
@@ -1219,7 +1219,6 @@ function renderQuestion() {
 
     const info = ROUND_INFO[roundNumber] || {
         name: "Round " + roundNumber,
-        difficulty: "",
         total: questions.length
     };
 
@@ -1261,10 +1260,10 @@ function renderQuestion() {
     } else {
 
         document.getElementById("roundBadge").textContent =
-            "🏆 " + info.name + " - " + info.difficulty;
+            "🏆 " + info.name;
 
         document.getElementById("roundTitle").textContent =
-            info.name + " - " + info.difficulty;
+            info.name;
 
         document.getElementById("questionBadge").textContent =
             "Question " + (questionIndex + 1) +
