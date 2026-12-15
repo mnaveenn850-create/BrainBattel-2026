@@ -528,7 +528,7 @@ body.quiz-active .bottom {
 </header>
 
 <div class="topbar">
-    <div class="badge" id="roundBadge">🏆 Round 1 - Easy</div>
+    <div class="badge" id="roundBadge">🏆 Preliminary Round</div>
     <div class="badge" id="questionBadge">Question 1 of 20</div>
 </div>
 
@@ -567,7 +567,7 @@ body.quiz-active .bottom {
             <div class="card">
 
                 <div class="question-header">
-                    <h2 id="roundTitle">Round 1 - Easy</h2>
+                    <h2 id="roundTitle">Preliminary Round</h2>
                     <strong id="questionNumber">Question 1 of 20</strong>
                 </div>
 
@@ -736,13 +736,13 @@ body.quiz-active .bottom {
 
 <script>
 
-const API = "http://localhost:5000/api";
+const API = "https://brainbattel-2026.onrender.com/api";
 const MARKS = 5;
 
 const ROUND_INFO = {
-    1: {name:"Round 1", difficulty:"Easy", total:20},
-    2: {name:"Round 2", difficulty:"Medium", total:15},
-    3: {name:"Round 3", difficulty:"Hard", total:10}
+    1: {name:"Preliminary Round", difficulty:"Easy", total:20},
+    2: {name:"Technical Round", difficulty:"Medium", total:15},
+    3: {name:"Final Round", difficulty:"Hard", total:10}
 };
 
 let competitionId = null;
