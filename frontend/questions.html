@@ -568,18 +568,46 @@ Answer: B"></textarea>
             element.className = "message " + type;
         }
 
+        // RESET QUESTION TABLE
+
+        function resetQuestionTable(message) {
+
+            document.getElementById("questionTableBody").innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center">
+                        ${escapeHTML(message)}
+                    </td>
+                </tr>
+            `;
+        }
+
         // LOAD COMPETITIONS
 
         async function loadCompetitions() {
+
+            competitionSelect.disabled = true;
+
+            competitionSelect.innerHTML =
+                '<option value="">Loading competitions...</option>';
 
             try {
 
                 const data = await apiRequest("/competitions");
 
+                const competitions = data.competitions || [];
+
                 competitionSelect.innerHTML =
                     '<option value="">Select Competition</option>';
 
-                (data.competitions || []).forEach(competition => {
+                if (competitions.length === 0) {
+
+                    competitionSelect.innerHTML =
+                        '<option value="">No competitions available</option>';
+
+                    return;
+                }
+
+                competitions.forEach(competition => {
 
                     const option = document.createElement("option");
 
@@ -587,13 +615,101 @@ Answer: B"></textarea>
                         competition.competition_id ?? competition.id;
 
                     option.textContent =
-                        (round.round_name || round.name) +
+                        competition.competition_name ||
+                        competition.title ||
+                        "Competition " + option.value;
+
+                    competitionSelect.appendChild(option);
+
+                });
+
+                competitionSelect.disabled = false;
+
+                roundSelect.innerHTML =
+                    '<option value="">Select a competition first</option>';
+
+                roundSelect.disabled = true;
+
+            } catch (error) {
+
+                console.error("Competition Loading Error:", error);
+
+                competitionSelect.innerHTML =
+                    '<option value="">Unable to load competitions</option>';
+
+                roundSelect.innerHTML =
+                    '<option value="">Select a competition first</option>';
+
+                roundSelect.disabled = true;
+
+                alert("Unable to load competitions: " + error.message);
+            }
+        }
+
+        // LOAD ROUNDS FOR SELECTED COMPETITION
+
+        async function loadRounds() {
+
+            const competitionId = competitionSelect.value;
+
+            rounds = [];
+
+            selectedRound = null;
+
+            resetStatistics();
+
+            resetQuestionTable("Select a round to load questions.");
+
+            if (!competitionId) {
+
+                roundSelect.innerHTML =
+                    '<option value="">Select a competition first</option>';
+
+                roundSelect.disabled = true;
+
+                return;
+            }
+
+            roundSelect.disabled = true;
+
+            roundSelect.innerHTML =
+                '<option value="">Loading rounds...</option>';
+
+            try {
+
+                const data = await apiRequest(
+                    "/rounds?competition_id=" +
+                    encodeURIComponent(competitionId)
+                );
+
+                rounds = data.rounds || [];
+
+                roundSelect.innerHTML =
+                    '<option value="">Select Round</option>';
+
+                if (rounds.length === 0) {
+
+                    roundSelect.innerHTML =
+                        '<option value="">No rounds available</option>';
+
+                    return;
+                }
+
+                rounds.forEach(round => {
+
+                    const option = document.createElement("option");
+
+                    option.value =
+                        round.round_id ?? round.id;
+
+                    option.textContent =
+                        (round.round_name || "Round " + round.round_number) +
                         " (" +
-                        (round.total_questions || round.question_count || 0) +
+                        (round.total_questions || 0) +
                         " Questions)";
 
                     option.dataset.total =
-                        round.total_questions || round.question_count || 0;
+                        round.total_questions || 0;
 
                     roundSelect.appendChild(option);
 
@@ -603,11 +719,12 @@ Answer: B"></textarea>
 
             } catch (error) {
 
+                console.error("Round Loading Error:", error);
+
                 roundSelect.innerHTML =
                     '<option value="">Unable to load rounds</option>';
 
-                console.error(error);
-                alert(error.message);
+                alert("Unable to load rounds: " + error.message);
             }
         }
 
@@ -615,19 +732,13 @@ Answer: B"></textarea>
 
         async function selectRound() {
 
-            selectedRound = roundSelect.value;
+            selectedRound = roundSelect.value || null;
 
             if (!selectedRound) {
 
                 resetStatistics();
 
-                document.getElementById("questionTableBody").innerHTML = `
-                    <tr>
-                        <td colspan="9" class="text-center">
-                            Select a round to load questions.
-                        </td>
-                    </tr>
-                `;
+                resetQuestionTable("Select a round to load questions.");
 
                 return;
             }
@@ -653,7 +764,8 @@ Answer: B"></textarea>
             try {
 
                 const data = await apiRequest(
-                    "/questions?round_id=" + encodeURIComponent(selectedRound)
+                    "/questions?round_id=" +
+                    encodeURIComponent(selectedRound)
                 );
 
                 questions = data.questions || [];
@@ -663,15 +775,9 @@ Answer: B"></textarea>
 
             } catch (error) {
 
-                console.error(error);
+                console.error("Question Loading Error:", error);
 
-                document.getElementById("questionTableBody").innerHTML = `
-                    <tr>
-                        <td colspan="9" class="text-center text-danger">
-                            ${escapeHTML(error.message)}
-                        </td>
-                    </tr>
-                `;
+                resetQuestionTable(error.message);
             }
         }
 
@@ -761,13 +867,7 @@ Answer: B"></textarea>
 
             if (filtered.length === 0) {
 
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="9" class="text-center">
-                            No questions found.
-                        </td>
-                    </tr>
-                `;
+                resetQuestionTable("No questions found.");
 
                 return;
             }
@@ -823,7 +923,8 @@ Answer: B"></textarea>
 
                 deleteButton.className = "btn btn-sm btn-danger";
                 deleteButton.textContent = "Delete";
-                deleteButton.onclick = () => deleteQuestion(getQuestionId(q));
+                deleteButton.onclick = () =>
+                    deleteQuestion(getQuestionId(q));
 
                 actionCell.append(editButton, deleteButton);
 
@@ -833,9 +934,7 @@ Answer: B"></textarea>
             });
         }
 
-        // IMPROVED BULK QUESTION PARSER
-        // Blank lines do not split questions.
-        // A new numbered question starts a new question block.
+        // BULK QUESTION PARSER
 
         function parseBulkQuestions(text) {
 
@@ -875,7 +974,9 @@ Answer: B"></textarea>
             }
 
             if (blocks.length === 0) {
-                throw new Error("No questions found. Please enter your questions.");
+                throw new Error(
+                    "No questions found. Please enter your questions."
+                );
             }
 
             const parsed = [];
@@ -893,8 +994,6 @@ Answer: B"></textarea>
 
                 lines.forEach(line => {
 
-                    // Detect answer
-
                     const answerMatch = line.match(
                         /^(?:answer|ans)\s*[:=\-]\s*([A-D])\s*$/i
                     );
@@ -905,8 +1004,6 @@ Answer: B"></textarea>
 
                         return;
                     }
-
-                    // Detect options
 
                     const optionMatch = line.match(
                         /^([A-D])\s*[\).:\-]\s*(.+)$/i
@@ -926,8 +1023,6 @@ Answer: B"></textarea>
                         return;
                     }
 
-                    // Detect question text
-
                     let cleanedLine = line.replace(
                         /^(?:(?:question|q)\s*)?\d+\s*[.):\-]\s*/i,
                         ""
@@ -941,8 +1036,6 @@ Answer: B"></textarea>
                     }
 
                 });
-
-                // Validate every question
 
                 const missing = [];
 
