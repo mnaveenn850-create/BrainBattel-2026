@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8"
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Rules & Regulations | BRAIN BATTEL Admin</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background:
+                radial-gradient(circle at top left, #35105c, transparent 35%),
+                radial-gradient(circle at bottom right, #251044, transparent 35%),
+                #090611;
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+
+            display: flex;
+            flex-direction: column;
+
+            background: linear-gradient(180deg, #190d2b, #10091c);
+            border-right: 1px solid #7926b5;
+            padding: 30px 20px 25px;
+
+            box-shadow: 5px 0 25px #a020f022;
+            overflow-y: auto;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            color: #facc15;
+            font-size: 20px;
+            font-weight: 800;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .logo-sub {
+            text-align: center;
+            color: #b9a5d4;
+            font-size: 10px;
+            letter-spacing: 2px;
+            margin-top: 8px;
+            margin-bottom: 35px;
+        }
+
+        .nav-title {
+            color: #8f76aa;
+            font-size: 11px;
+            letter-spacing: 2px;
+            margin: 20px 10px 12px;
+        }
+
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            width: 100%;
+
+            color: #d5c6e9;
+            text-decoration: none;
+
+            padding: 13px 15px;
+            margin-bottom: 8px;
+
+            border-radius: 10px;
+            transition: all 0.3s ease;
+
+            font-size: 13px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: linear-gradient(90deg, #7626b5, #43116e);
+            color: white;
+            box-shadow: 0 0 15px #a855f755;
+            transform: translateX(3px);
+        }
+
+        /* LOGOUT */
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            width: 100%;
+            margin-top: auto;
+            flex-shrink: 0;
+
+            border: 1px solid #ff4b6e;
+            background: linear-gradient(135deg, #24102e, #160b20);
+            color: #ff718b;
+
+            padding: 13px;
+            border-radius: 12px;
+
+            font-size: 14px;
+            font-weight: 600;
+
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: linear-gradient(135deg, #ff4b6e, #c0265a);
+            color: white;
+            box-shadow: 0 0 18px #ff4b6e66;
+        }
+
+        /* MAIN CONTENT */
+
+        .main-content {
+            margin-left: 250px;
+            padding: 35px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 25px;
+            color: #facc15;
+        }
+
+        .welcome-text {
+            color: #a99abf;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .admin-badge {
+            background: #28153f;
+            border: 1px solid #a855f7;
+            padding: 10px 18px;
+            border-radius: 30px;
+            color: #e9d5ff;
+            font-size: 13px;
+        }
+
+        /* HEADER */
+
+        .rules-header {
+            text-align: center;
+            padding: 35px 20px;
+            border-radius: 18px;
+
+            background: linear-gradient(120deg, #35115b, #1b102d);
+            border: 1px solid #8b36cb;
+
+            box-shadow: 0 0 25px #8b36cb22;
+            margin-bottom: 30px;
+        }
+
+        .rules-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #facc15;
+            font-size: clamp(22px, 4vw, 35px);
+        }
+
+        .rules-header p {
+            color: #d4c3e8;
+            margin-top: 12px;
+            margin-bottom: 0;
+            font-size: 14px;
+        }
+
+        /* RULES CARD */
+
+        .rules-card {
+            background: linear-gradient(145deg, #211333, #130d20);
+            border: 1px solid #63328d;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 18px;
+            transition: .3s;
+        }
+
+        .rules-card:hover {
+            border-color: #a855f7;
+            box-shadow: 0 0 18px #a855f722;
+            transform: translateY(-3px);
+        }
+
+        .rule-number {
+            min-width: 38px;
+            height: 38px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background: linear-gradient(135deg, #8b5cf6, #581c87);
+            color: white;
+
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .rule-text {
+            color: #d5c6e9;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .rule-text strong {
+            color: #facc15;
+        }
+
+        /* IMPORTANT NOTICE */
+
+        .notice-card {
+            background: #281a12;
+            border: 1px solid #d97706;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+        }
+
+        .notice-card h3 {
+            color: #fbbf24;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 17px;
+            margin-bottom: 12px;
+        }
+
+        .notice-card p {
+            color: #f5d7a1;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 0;
+        }
+
+        /* FOOTER */
+
+        .footer {
+            text-align: center;
+            color: #76658b;
+            font-size: 12px;
+            margin-top: 35px;
+            line-height: 2;
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 768px) {
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-height: auto;
+                padding: 22px 18px;
+                overflow: visible;
+            }
+
+            .logo-sub {
+                margin-bottom: 20px;
+            }
+
+            .sidebar a {
+                width: 100%;
+                margin: 5px 0;
+            }
+
+            .logout-btn {
+                margin-top: 22px;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .page-title {
+                font-size: 20px;
+            }
+
+            .rules-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ADMIN SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            🧠 BRAIN BATTEL
+        </div>
+
+        <div class="logo-sub">
+            ADMIN CONTROL PANEL
+        </div>
+
+        <div class="nav-title">MAIN MENU</div>
+
+        <a href="dashboard.html">
+            ▣ &nbsp; Dashboard
+        </a>
+
+        <a href="register.html">
+            ♟ &nbsp; Team Registration
+        </a>
+
+        <a href="admin-rounds.html">
+            ◈ &nbsp; Competition Rounds
+        </a>
+
+        <a href="admin-rules.html" class="active">
+            ☷ &nbsp; Rules & Regulations
+        </a>
+
+        <div class="nav-title">MANAGEMENT</div>
+
+        <a href="questions.html">
+            ✦ &nbsp; Question Management
+        </a>
+
+        <a href="leaderboard.html">
+            ★ &nbsp; Leaderboard
+        </a>
+
+        <a href="results.html">
+            🏆 &nbsp; Results
+        </a>
+
+        <button class="logout-btn" onclick="logout()">
+            ⇥ &nbsp; Logout
+        </button>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <div class="topbar">
+
+            <div>
+                <h1 class="page-title">RULES & REGULATIONS</h1>
+
+                <p class="welcome-text">
+                    Competition guidelines for all participating teams.
+                </p>
+            </div>
+
+            <div class="admin-badge">
+                🟢 Administrator
+            </div>
+
+        </div>
+
+
+        <!-- HEADER -->
+
+        <section class="rules-header">
+
+            <h2>📜 COMPETITION RULES</h2>
+
+            <p>
+                Please ensure that every participating team follows
+                the official BRAIN BATTEL 2026 rules.
+            </p>
+
+        </section>
+
+
+        <!-- RULES -->
+
+        <section>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">01</div>
+                    <div class="rule-text">
+                        Each team must have a <strong>minimum of 2 members
+                        and a maximum of 4 members.</strong> There is no limit
+                        on the number of teams.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">02</div>
+                    <div class="rule-text">
+                        Each team must use one separate mobile phone and
+                        install the buzzer app from the Play Store as
+                        instructed by the organiser.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">03</div>
+                    <div class="rule-text">
+                        Ensure that the buzzer app is working properly
+                        before the competition begins.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">04</div>
+                    <div class="rule-text">
+                        The same question will be displayed on the projector
+                        for all participating teams.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">05</div>
+                    <div class="rule-text">
+                        Teams can press the buzzer as soon as they know
+                        the answer.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">06</div>
+                    <div class="rule-text">
+                        The buzzer system will automatically record
+                        the order in which teams press the buzzer.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">07</div>
+                    <div class="rule-text">
+                        The first team to press the buzzer will get
+                        the first opportunity to answer.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">08</div>
+                    <div class="rule-text">
+                        Each team will get a maximum of
+                        <strong>20 seconds</strong> to answer the question.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">09</div>
+                    <div class="rule-text">
+                        If a team passes, the opportunity will be transferred
+                        to the next team in the buzzer order.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">10</div>
+                    <div class="rule-text">
+                        Once an answer is given, the team cannot
+                        change its answer.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">11</div>
+                    <div class="rule-text">
+                        A team that passes or gives a wrong answer
+                        cannot answer the same question again.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">12</div>
+                    <div class="rule-text">
+                        A correct answer earns <strong>5 marks</strong>.
+                        Passing or giving a wrong answer earns
+                        <strong>0 marks</strong>.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">13</div>
+                    <div class="rule-text">
+                        Using a phone for anything other than the buzzer app,
+                        searching the internet, or getting outside help
+                        will result in disqualification.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">14</div>
+                    <div class="rule-text">
+                        The competition consists of <strong>3 rounds</strong>.
+                        Selection for the next round will be based on
+                        the marks obtained in the previous round.
+                    </div>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <div class="d-flex gap-3">
+                    <div class="rule-number">15</div>
+                    <div class="rule-text">
+                        The team with the highest final score will be
+                        declared the winner. A tie-breaker question will
+                        be used if required. The organiser's decision
+                        will be final.
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- IMPORTANT NOTICE -->
+
+        <div class="notice-card">
+
+            <h3>⚠ IMPORTANT NOTICE</h3>
+
+            <p>
+                All participating teams must follow the competition rules.
+                Any violation of the rules may result in disqualification.
+                The organiser's decision will be final.
+            </p>
+
+        </div>
+
+
+        <!-- FOOTER -->
+
+        <div class="footer">
+
+            © 2026 BRAIN BATTEL | Admin Panel
+
+            <br>
+
+            Think Fast – Press First – Answer Smart!
+
+        </div>
+
+    </main>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+        // ADMIN SESSION CHECK
+
+        const token = localStorage.getItem("adminToken");
+
+        if (!token) {
+            window.location.replace("login.html");
+        }
+
+        // LOGOUT ONLY WHEN BUTTON IS CLICKED
+
+        function logout() {
+
+            localStorage.removeItem("adminToken");
+            localStorage.removeItem("adminInfo");
+
+            window.location.replace("login.html");
+
+        }
+
+    </script>
+
+</body>
+</html>
