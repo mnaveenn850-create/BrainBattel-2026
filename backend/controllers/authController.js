@@ -7,7 +7,13 @@ exports.adminLogin = async (req, res) => {
 
     try {
 
-        const { username, password } = req.body;
+        const body = req.body || {};
+        const username = typeof body.username === "string"
+            ? body.username.trim()
+            : "";
+        const password = typeof body.password === "string"
+            ? body.password
+            : "";
 
         // Validate input
         if (!username || !password) {
@@ -20,7 +26,7 @@ exports.adminLogin = async (req, res) => {
         // Find admin in MySQL
         const [admins] = await db.query(
             "SELECT * FROM admins WHERE username = ?",
-            [username.trim()]
+            [username]
         );
 
         if (admins.length === 0) {
