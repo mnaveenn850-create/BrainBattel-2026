@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -21,9 +21,7 @@
             --red: #f87171;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -93,14 +91,7 @@
             box-shadow: 0 0 8px rgba(167, 139, 250, 0.3);
         }
 
-        .form-control::placeholder {
-            color: #81769e;
-        }
-
-        option {
-            background: #1a1433;
-            color: white;
-        }
+        .form-control::placeholder { color: #81769e; }
 
         textarea {
             resize: vertical;
@@ -171,17 +162,16 @@
             vertical-align: middle;
         }
 
-        .table-responsive {
-            border-radius: 10px;
-        }
+        .table-responsive { border-radius: 10px; }
 
         .answer-badge {
             display: inline-block;
             background: rgba(74, 222, 128, 0.15);
             color: var(--green);
             padding: 5px 12px;
-            border-radius: 20px;
+            border-radius: 10px;
             font-weight: 700;
+            white-space: pre-wrap;
         }
 
         .help-text {
@@ -215,302 +205,226 @@
         }
 
         .modal-header,
-        .modal-footer {
-            border-color: var(--line);
-        }
+        .modal-footer { border-color: var(--line); }
 
-        .btn-close {
-            filter: invert(1);
-        }
+        .btn-close { filter: invert(1); }
 
         @media(max-width: 600px) {
-            .card-box {
-                padding: 14px;
-            }
+            .card-box { padding: 14px; }
         }
     </style>
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>🧠 BRAIN BATTEL</h1>
-        <p>Demo Question Management System</p>
+<header>
+    <h1>🧠 BRAIN BATTEL</h1>
+    <p>Demo Question Management System</p>
 
-        <div class="mt-3">
-            <a href="dashboard.html" class="btn btn-outline-light btn-sm">
-                ← Back to Dashboard
-            </a>
+    <div class="mt-3">
+        <a href="dashboard.html" class="btn btn-outline-light btn-sm">
+            ← Back to Dashboard
+        </a>
+    </div>
+</header>
+
+<main class="container-main">
+
+    <section class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Total Demo Questions</p>
+                <h3 id="totalQuestions">0</h3>
+            </div>
         </div>
-    </header>
 
-    <main class="container-main">
-
-        <!-- STATISTICS -->
-        <section class="row g-3 mb-4">
-
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <p>Total Demo Questions</p>
-                    <h3 id="totalQuestions">0</h3>
-                </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Questions Saved</p>
+                <h3 id="savedQuestions">0</h3>
             </div>
+        </div>
 
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <p>Questions Saved</p>
-                    <h3 id="savedQuestions">0</h3>
-                </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <p>Correct Answers</p>
+                <h3 id="correctAnswers">0</h3>
             </div>
+        </div>
 
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <p>Correct Answers</p>
-                    <h3 id="correctAnswers">0</h3>
-                </div>
-            </div>
+    </section>
 
-        </section>
+    <!-- BULK ENTRY -->
 
-        <!-- BULK ENTRY -->
-        <section class="card-box">
+    <section class="card-box">
 
-            <h2 class="section-title">📝 Bulk Demo Question Entry</h2>
+        <h2 class="section-title">📝 Bulk Demo Question Entry</h2>
 
-            <p class="help-text">
-                Enter multiple questions. Blank lines are allowed.
-                Each question must contain four options and an Answer line.
-            </p>
+        <p class="help-text">
+            Enter multiple questions with their answers.
+            Blank lines are allowed.
+        </p>
 
-            <textarea id="bulkQuestions" class="form-control" rows="12"
-                placeholder="1. What is the full form of CPU?
-
-A) Central Processing Unit
-B) Computer Personal Unit
-C) Central Program Unit
-D) Control Processing Unit
-
-Answer: A
+        <textarea id="bulkQuestions" class="form-control" rows="12"
+            placeholder="1. What is the full form of CPU?
+Answer: Central Processing Unit
 
 2. What is the full form of HTML?
+Answer: HyperText Markup Language"></textarea>
 
-A) HyperText Markup Language
-B) HighText Machine Language
-C) Hyper Transfer Markup Language
-D) Home Tool Markup Language
+        <div class="help-text mt-2">
+            Format: Question number → Question text → Answer: Your answer
+        </div>
 
-Answer: A"></textarea>
+        <div class="mt-3 d-flex gap-2 flex-wrap">
 
-            <div class="help-text mt-2">
-                Format: Question → Options A, B, C, D → Answer: A/B/C/D
-            </div>
+            <button class="btn btn-gold" id="saveBulkButton"
+                onclick="saveBulkQuestions()">
+                💾 Save All Demo Questions
+            </button>
 
-            <div class="mt-3 d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-light" onclick="clearBulkQuestions()">
+                Clear Text
+            </button>
 
-                <button class="btn btn-gold" id="saveBulkButton"
-                    onclick="saveBulkQuestions()">
-                    💾 Save All Demo Questions
-                </button>
+        </div>
 
-                <button class="btn btn-outline-light" onclick="clearBulkQuestions()">
-                    Clear Text
-                </button>
+        <div id="bulkMessage" class="message"></div>
 
-            </div>
+    </section>
 
-            <div id="bulkMessage" class="message"></div>
+    <!-- ADD SINGLE QUESTION -->
 
-        </section>
+    <section class="card-box">
 
-        <!-- ADD SINGLE QUESTION -->
-        <section class="card-box">
+        <h2 class="section-title">➕ Add Single Demo Question</h2>
 
-            <h2 class="section-title">➕ Add Single Demo Question</h2>
+        <form id="addQuestionForm">
 
-            <form id="addQuestionForm">
-
-                <div class="mb-3">
-                    <label>Question</label>
-                    <textarea id="questionText" class="form-control"
-                        rows="3" required
-                        placeholder="Enter your demo question"></textarea>
-                </div>
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label>Option A</label>
-                        <input type="text" id="optionA" class="form-control" required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Option B</label>
-                        <input type="text" id="optionB" class="form-control" required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Option C</label>
-                        <input type="text" id="optionC" class="form-control" required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label>Option D</label>
-                        <input type="text" id="optionD" class="form-control" required>
-                    </div>
-
-                </div>
-
-                <div class="mt-3">
-                    <label>Correct Answer</label>
-
-                    <select id="correctAnswer" class="form-select" required>
-                        <option value="A">Option A</option>
-                        <option value="B">Option B</option>
-                        <option value="C">Option C</option>
-                        <option value="D">Option D</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="btn btn-gold mt-3">
-                    ➕ Add Demo Question
-                </button>
-
-            </form>
-
-            <div id="addMessage" class="message"></div>
-
-        </section>
-
-        <!-- QUESTION TABLE -->
-        <section class="card-box">
-
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
-
-                <h2 class="section-title mb-0">
-                    📚 Demo Question Management
-                </h2>
-
-                <button class="btn btn-outline-light btn-sm" onclick="loadQuestions()">
-                    ↻ Refresh
-                </button>
-
+            <div class="mb-3">
+                <label for="questionText">Question</label>
+                <textarea id="questionText" class="form-control"
+                    rows="3" required
+                    placeholder="Enter your demo question"></textarea>
             </div>
 
             <div class="mb-3">
-                <input type="text" id="searchQuestion"
-                    class="form-control"
-                    placeholder="🔍 Search demo questions..."
-                    oninput="displayQuestions()">
+                <label for="correctAnswer">Correct Answer</label>
+                <textarea id="correctAnswer" class="form-control"
+                    rows="2" required
+                    placeholder="Enter the correct answer"></textarea>
             </div>
 
-            <div class="table-responsive">
+            <button type="submit" class="btn btn-gold mt-2">
+                ➕ Add Demo Question
+            </button>
 
-                <table class="table table-bordered">
+        </form>
 
-                    <thead>
-                        <tr>
-                            <th>No.</th>
-                            <th>Question</th>
-                            <th>Option A</th>
-                            <th>Option B</th>
-                            <th>Option C</th>
-                            <th>Option D</th>
-                            <th>Answer</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
+        <div id="addMessage" class="message"></div>
 
-                    <tbody id="questionTableBody">
-                        <tr>
-                            <td colspan="8" class="text-center">
-                                Loading demo questions...
-                            </td>
-                        </tr>
-                    </tbody>
+    </section>
 
-                </table>
+    <!-- QUESTION TABLE -->
+
+    <section class="card-box">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+
+            <h2 class="section-title mb-0">
+                📚 Demo Question Management
+            </h2>
+
+            <button class="btn btn-outline-light btn-sm" onclick="loadQuestions()">
+                ↻ Refresh
+            </button>
+
+        </div>
+
+        <div class="mb-3">
+            <input type="text" id="searchQuestion"
+                class="form-control"
+                placeholder="🔍 Search demo questions..."
+                oninput="displayQuestions()">
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered">
+
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Question</th>
+                        <th>Correct Answer</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="questionTableBody">
+                    <tr>
+                        <td colspan="4" class="text-center">
+                            Loading demo questions...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+<!-- EDIT MODAL -->
+
+<div class="modal fade" id="editQuestionModal" tabindex="-1">
+
+    <div class="modal-dialog modal-lg">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title text-warning">
+                    ✏ Edit Demo Question
+                </h5>
+
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="editQuestionId">
+
+                <div class="mb-3">
+                    <label for="editQuestionText">Question</label>
+                    <textarea id="editQuestionText"
+                        class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label for="editCorrectAnswer">Correct Answer</label>
+                    <textarea id="editCorrectAnswer"
+                        class="form-control" rows="2"></textarea>
+                </div>
+
+                <div id="editMessage" class="message"></div>
 
             </div>
 
-        </section>
+            <div class="modal-footer">
 
-    </main>
+                <button class="btn btn-outline-light" data-bs-dismiss="modal">
+                    Cancel
+                </button>
 
-    <!-- EDIT MODAL -->
-    <div class="modal fade" id="editQuestionModal" tabindex="-1">
-
-        <div class="modal-dialog modal-lg">
-
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5 class="modal-title text-warning">
-                        ✏ Edit Demo Question
-                    </h5>
-
-                    <button type="button" class="btn-close"
-                        data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
-
-                    <input type="hidden" id="editQuestionId">
-
-                    <div class="mb-3">
-                        <label>Question</label>
-                        <textarea id="editQuestionText" class="form-control" rows="3"></textarea>
-                    </div>
-
-                    <div class="row g-3">
-
-                        <div class="col-md-6">
-                            <label>Option A</label>
-                            <input id="editOptionA" class="form-control">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label>Option B</label>
-                            <input id="editOptionB" class="form-control">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label>Option C</label>
-                            <input id="editOptionC" class="form-control">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label>Option D</label>
-                            <input id="editOptionD" class="form-control">
-                        </div>
-
-                    </div>
-
-                    <div class="mt-3">
-                        <label>Correct Answer</label>
-
-                        <select id="editCorrectAnswer" class="form-select">
-                            <option value="A">Option A</option>
-                            <option value="B">Option B</option>
-                            <option value="C">Option C</option>
-                            <option value="D">Option D</option>
-                        </select>
-                    </div>
-
-                    <div id="editMessage" class="message"></div>
-
-                </div>
-
-                <div class="modal-footer">
-
-                    <button class="btn btn-outline-light" data-bs-dismiss="modal">
-                        Cancel
-                    </button>
-
-                    <button class="btn btn-gold" onclick="updateQuestion()">
-                        Update Demo Question
-                    </button>
-
-                </div>
+                <button class="btn btn-gold" onclick="updateQuestion()">
+                    Update Demo Question
+                </button>
 
             </div>
 
@@ -518,618 +432,575 @@ Answer: A"></textarea>
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</div>
 
-    <script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-        const API_URL = "https://brainbattel-2026.onrender.com/api";
+<script>
 
-        let questions = [];
+const API_URL = "https://brainbattel-2026.onrender.com/api";
 
-        const editModal = new bootstrap.Modal(
-            document.getElementById("editQuestionModal")
+let questions = [];
+
+const editModal = new bootstrap.Modal(
+    document.getElementById("editQuestionModal")
+);
+
+/* AUTHENTICATION */
+
+function getToken() {
+    return localStorage.getItem("adminToken") ||
+        sessionStorage.getItem("adminToken");
+}
+
+async function apiRequest(url, options = {}) {
+
+    const token = getToken();
+
+    if (!token) {
+        await bbAlert("Please login as administrator.", "warning");
+        window.location.href = "login.html";
+        throw new Error("Admin login required.");
+    }
+
+    const response = await fetch(API_URL + url, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token,
+            ...(options.headers || {})
+        }
+    });
+
+    if (response.status === 401 || response.status === 403) {
+
+        localStorage.removeItem("adminToken");
+        sessionStorage.removeItem("adminToken");
+
+        await bbAlert("Your login session has expired.", "warning");
+        window.location.href = "login.html";
+
+        throw new Error("Unauthorized.");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || data.success === false) {
+        throw new Error(data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+/* MESSAGE DISPLAY */
+
+function showMessage(elementId, message, type) {
+
+    const element = document.getElementById(elementId);
+
+    element.textContent = message;
+    element.className = "message " + type;
+}
+
+/* ANSWER FIELD COMPATIBILITY */
+
+function getAnswer(question) {
+    return question.correct_answer ?? question.answer ?? "";
+}
+
+/* LOAD DEMO QUESTIONS */
+
+async function loadQuestions() {
+
+    const tbody = document.getElementById("questionTableBody");
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="4" class="text-center">
+                Loading demo questions...
+            </td>
+        </tr>
+    `;
+
+    try {
+
+        const data = await apiRequest("/demo-questions");
+
+        questions = data.demoQuestions ||
+            data.demo_questions ||
+            data.questions ||
+            [];
+
+        updateStatistics();
+        displayQuestions();
+
+    } catch (error) {
+
+        console.error(error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center text-danger">
+                    ${escapeHTML(error.message)}
+                </td>
+            </tr>
+        `;
+    }
+}
+
+/* STATISTICS */
+
+function updateStatistics() {
+
+    document.getElementById("totalQuestions").textContent =
+        questions.length;
+
+    document.getElementById("savedQuestions").textContent =
+        questions.length;
+
+    document.getElementById("correctAnswers").textContent =
+        questions.filter(q => String(getAnswer(q)).trim() !== "").length;
+}
+
+/* SAFE HTML */
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+/* DISPLAY QUESTIONS */
+
+function displayQuestions() {
+
+    const tbody = document.getElementById("questionTableBody");
+
+    const search = document.getElementById("searchQuestion")
+        .value.toLowerCase().trim();
+
+    const filtered = questions.filter(q =>
+        String(q.question_text || "").toLowerCase().includes(search) ||
+        String(getAnswer(q)).toLowerCase().includes(search)
+    );
+
+    tbody.innerHTML = "";
+
+    if (filtered.length === 0) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center">
+                    No demo questions found.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    filtered.forEach((q, index) => {
+
+        const id = q.id ?? q.demo_question_id;
+
+        const row = document.createElement("tr");
+
+        const numberCell = document.createElement("td");
+        numberCell.textContent = index + 1;
+
+        const questionCell = document.createElement("td");
+        questionCell.textContent = q.question_text || "";
+
+        const answerCell = document.createElement("td");
+
+        const badge = document.createElement("span");
+        badge.className = "answer-badge";
+        badge.textContent = getAnswer(q) || "-";
+
+        answerCell.appendChild(badge);
+
+        const actionCell = document.createElement("td");
+
+        const editButton = document.createElement("button");
+        editButton.className = "btn btn-sm btn-purple me-1";
+        editButton.textContent = "Edit";
+        editButton.onclick = () => openEditModal(q);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "btn btn-sm btn-danger";
+        deleteButton.textContent = "Delete";
+        deleteButton.onclick = () => deleteQuestion(id);
+
+        actionCell.append(editButton, deleteButton);
+
+        row.append(
+            numberCell,
+            questionCell,
+            answerCell,
+            actionCell
         );
 
-        // AUTHENTICATION
-        function getToken() {
-            return localStorage.getItem("adminToken") ||
-                sessionStorage.getItem("adminToken");
-        }
+        tbody.appendChild(row);
+    });
+}
 
-        async function apiRequest(url, options = {}) {
+/* VALIDATE QUESTION */
 
-            const token = getToken();
+function validateQuestion(question) {
 
-            if (!token) {
-                alert("Please login as administrator.");
-                window.location.href = "login.html";
-                throw new Error("Admin login required.");
-            }
+    return Boolean(
+        String(question.question_text || "").trim() &&
+        String(question.correct_answer || "").trim()
+    );
+}
 
-            const response = await fetch(API_URL + url, {
-                ...options,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token,
-                    ...(options.headers || {})
-                }
-            });
+/* ADD SINGLE QUESTION */
 
-            if (response.status === 401 || response.status === 403) {
+document.getElementById("addQuestionForm")
+    .addEventListener("submit", async function(event) {
 
-                localStorage.removeItem("adminToken");
-                sessionStorage.removeItem("adminToken");
+        event.preventDefault();
 
-                alert("Your login session has expired.");
-                window.location.href = "login.html";
+        const question = {
+            question_text: document.getElementById("questionText").value.trim(),
+            option_a: "",
+            option_b: "",
+            option_c: "",
+            option_d: "",
+            correct_answer: document.getElementById("correctAnswer").value.trim()
+        };
 
-                throw new Error("Unauthorized.");
-            }
+        if (!validateQuestion(question)) {
 
-            const data = await response.json();
-
-            if (!response.ok || data.success === false) {
-                throw new Error(data.message || "Request failed.");
-            }
-
-            return data;
-        }
-
-        // MESSAGE DISPLAY
-        function showMessage(elementId, message, type) {
-
-            const element = document.getElementById(elementId);
-
-            element.textContent = message;
-            element.className = "message " + type;
-        }
-
-        // SAFE HTML
-        function escapeHTML(value) {
-
-            return String(value ?? "").replace(/[&<>"']/g, char => ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            })[char]);
-        }
-
-        // LOAD DEMO QUESTIONS
-        async function loadQuestions() {
-
-            const tbody = document.getElementById("questionTableBody");
-
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="8" class="text-center">
-                        Loading demo questions...
-                    </td>
-                </tr>
-            `;
-
-            try {
-
-                const data = await apiRequest("/demo-questions");
-
-                questions = data.demoQuestions ||
-                    data.demo_questions ||
-                    data.questions ||
-                    [];
-
-                updateStatistics();
-                displayQuestions();
-
-            } catch (error) {
-
-                console.error(error);
-
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="8" class="text-center text-danger">
-                            ${escapeHTML(error.message)}
-                        </td>
-                    </tr>
-                `;
-            }
-        }
-
-        // STATISTICS
-        function updateStatistics() {
-
-            document.getElementById("totalQuestions").textContent =
-                questions.length;
-
-            document.getElementById("savedQuestions").textContent =
-                questions.length;
-
-            document.getElementById("correctAnswers").textContent =
-                questions.filter(q =>
-                    ["A", "B", "C", "D"].includes(
-                        String(q.correct_answer || "").toUpperCase()
-                    )
-                ).length;
-        }
-
-        // DISPLAY QUESTIONS
-        function displayQuestions() {
-
-            const tbody = document.getElementById("questionTableBody");
-
-            const search = document.getElementById("searchQuestion")
-                .value.toLowerCase();
-
-            const filtered = questions.filter(q =>
-                String(q.question_text || "").toLowerCase().includes(search)
+            showMessage(
+                "addMessage",
+                "Please enter both the question and answer.",
+                "error"
             );
 
-            tbody.innerHTML = "";
-
-            if (filtered.length === 0) {
-
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="8" class="text-center">
-                            No demo questions found.
-                        </td>
-                    </tr>
-                `;
-
-                return;
-            }
-
-            filtered.forEach((q, index) => {
-
-                const id = q.id ?? q.demo_question_id;
-
-                const row = document.createElement("tr");
-
-                [
-                    index + 1,
-                    q.question_text,
-                    q.option_a,
-                    q.option_b,
-                    q.option_c,
-                    q.option_d
-                ].forEach(value => {
-
-                    const td = document.createElement("td");
-                    td.textContent = value ?? "";
-                    row.appendChild(td);
-
-                });
-
-                const answerCell = document.createElement("td");
-
-                const badge = document.createElement("span");
-                badge.className = "answer-badge";
-                badge.textContent = q.correct_answer || "-";
-
-                answerCell.appendChild(badge);
-                row.appendChild(answerCell);
-
-                const actionCell = document.createElement("td");
-
-                const editButton = document.createElement("button");
-                editButton.className = "btn btn-sm btn-purple me-1";
-                editButton.textContent = "Edit";
-                editButton.onclick = () => openEditModal(q);
-
-                const deleteButton = document.createElement("button");
-                deleteButton.className = "btn btn-sm btn-danger";
-                deleteButton.textContent = "Delete";
-                deleteButton.onclick = () => deleteQuestion(id);
-
-                actionCell.append(editButton, deleteButton);
-                row.appendChild(actionCell);
-
-                tbody.appendChild(row);
-
-            });
+            return;
         }
 
-        // VALIDATE QUESTION
-        function validateQuestion(question) {
+        try {
 
-            return Object.values(question).every(value =>
-                String(value || "").trim() !== ""
+            await apiRequest("/demo-questions", {
+                method: "POST",
+                body: JSON.stringify(question)
+            });
+
+            this.reset();
+
+            showMessage(
+                "addMessage",
+                "Demo question added successfully!",
+                "success"
+            );
+
+            await loadQuestions();
+
+        } catch (error) {
+
+            showMessage("addMessage", error.message, "error");
+        }
+    });
+
+/* BULK QUESTION PARSER */
+
+function parseBulkQuestions(text) {
+
+    const lines = text.replace(/\r/g, "").split("\n");
+
+    const parsed = [];
+
+    let current = null;
+    let readingAnswer = false;
+
+    function saveCurrent() {
+
+        if (!current) return;
+
+        if (!current.question_text.trim()) {
+            throw new Error(
+                "Demo question " + (parsed.length + 1) +
+                " is missing its question text."
             );
         }
 
-        // ADD SINGLE QUESTION
-        document.getElementById("addQuestionForm")
-            .addEventListener("submit", async function (event) {
-
-                event.preventDefault();
-
-                const question = {
-                    question_text: document.getElementById("questionText").value.trim(),
-                    option_a: document.getElementById("optionA").value.trim(),
-                    option_b: document.getElementById("optionB").value.trim(),
-                    option_c: document.getElementById("optionC").value.trim(),
-                    option_d: document.getElementById("optionD").value.trim(),
-                    correct_answer: document.getElementById("correctAnswer").value
-                };
-
-                if (!validateQuestion(question)) {
-
-                    showMessage("addMessage", "Please fill in all fields.", "error");
-                    return;
-                }
-
-                try {
-
-                    await apiRequest("/demo-questions", {
-                        method: "POST",
-                        body: JSON.stringify(question)
-                    });
-
-                    this.reset();
-
-                    showMessage(
-                        "addMessage",
-                        "Demo question added successfully!",
-                        "success"
-                    );
-
-                    await loadQuestions();
-
-                } catch (error) {
-
-                    showMessage("addMessage", error.message, "error");
-
-                }
-
-            });
-
-        // ==========================================
-        // CORRECTED BULK QUESTION PARSER
-        // ==========================================
-
-        function parseBulkQuestions(text) {
-
-            const lines = text
-                .replace(/\r/g, "")
-                .split("\n");
-
-            const parsed = [];
-
-            let current = null;
-
-            function createQuestion() {
-
-                return {
-                    question_text: "",
-                    option_a: "",
-                    option_b: "",
-                    option_c: "",
-                    option_d: "",
-                    correct_answer: ""
-                };
-            }
-
-            function saveCurrent() {
-
-                if (!current) return;
-
-                const missing = [];
-
-                if (!current.question_text.trim()) missing.push("question");
-                if (!current.option_a.trim()) missing.push("Option A");
-                if (!current.option_b.trim()) missing.push("Option B");
-                if (!current.option_c.trim()) missing.push("Option C");
-                if (!current.option_d.trim()) missing.push("Option D");
-                if (!current.correct_answer) missing.push("Answer");
-
-                if (missing.length > 0) {
-
-                    throw new Error(
-                        "Demo question " + (parsed.length + 1) +
-                        " is incomplete. Missing: " + missing.join(", ")
-                    );
-                }
-
-                parsed.push({ ...current });
-                current = null;
-            }
-
-            for (let i = 0; i < lines.length; i++) {
-
-                const line = lines[i].trim();
-
-                // Ignore blank lines without ending the question.
-                if (!line) continue;
-
-                // Detect question number, such as:
-                // 1. Question text
-                // Question 1: Question text
-                // Q1. Question text
-                const numberedQuestion = line.match(
-                    /^(?:(?:question|q)\s*)?\d+\s*[.):\-]\s*(.+)$/i
-                );
-
-                if (numberedQuestion) {
-
-                    if (current) {
-                        saveCurrent();
-                    }
-
-                    current = createQuestion();
-                    current.question_text = numberedQuestion[1].trim();
-
-                    continue;
-                }
-
-                // Also support Question: text
-                const questionLabel = line.match(
-                    /^(?:question|q)\s*:\s*(.+)$/i
-                );
-
-                if (questionLabel) {
-
-                    if (current) {
-                        saveCurrent();
-                    }
-
-                    current = createQuestion();
-                    current.question_text = questionLabel[1].trim();
-
-                    continue;
-                }
-
-                // If no number or label is supplied, begin a question.
-                if (!current) {
-                    current = createQuestion();
-                }
-
-                // Detect answer line.
-                const answerMatch = line.match(
-                    /^(?:answer|ans)\s*[:=\-]\s*([A-D])\s*$/i
-                );
-
-                if (answerMatch) {
-
-                    current.correct_answer = answerMatch[1].toUpperCase();
-                    continue;
-                }
-
-                // Detect options A, B, C, D.
-                const optionMatch = line.match(
-                    /^([A-D])\s*[).:\-]\s*(.+)$/i
-                );
-
-                if (optionMatch) {
-
-                    const letter = optionMatch[1].toUpperCase();
-                    const value = optionMatch[2].trim();
-
-                    current["option_" + letter.toLowerCase()] = value;
-
-                    continue;
-                }
-
-                // Any other line is part of the question text.
-                current.question_text +=
-                    (current.question_text ? "\n" : "") + line;
-            }
-
-            // Save the final question.
-            if (current) {
-                saveCurrent();
-            }
-
-            if (parsed.length === 0) {
-                throw new Error("No valid demo questions found.");
-            }
-
-            return parsed;
+        if (!current.correct_answer.trim()) {
+            throw new Error(
+                "Demo question " + (parsed.length + 1) +
+                " is missing its Answer line."
+            );
         }
 
-        // SAVE BULK QUESTIONS
-        async function saveBulkQuestions() {
+        parsed.push({ ...current });
+        current = null;
+        readingAnswer = false;
+    }
 
-            const text = document.getElementById("bulkQuestions")
-                .value.trim();
+    for (const originalLine of lines) {
 
-            if (!text) {
+        const line = originalLine.trim();
 
-                showMessage(
-                    "bulkMessage",
-                    "Please enter demo questions.",
-                    "error"
-                );
+        if (!line) continue;
 
-                return;
-            }
+        const numberedQuestion = line.match(
+            /^(?:(?:question|q)\s*)?\d+\s*[.):\-]\s*(.+)$/i
+        );
 
-            let parsedQuestions;
+        const questionLabel = line.match(
+            /^(?:question|q)\s*:\s*(.+)$/i
+        );
 
-            try {
+        if (numberedQuestion || questionLabel) {
 
-                parsedQuestions = parseBulkQuestions(text);
+            if (current) saveCurrent();
 
-            } catch (error) {
-
-                showMessage("bulkMessage", error.message, "error");
-                return;
-            }
-
-            const button = document.getElementById("saveBulkButton");
-
-            button.disabled = true;
-            button.textContent = "Saving...";
-
-            let savedCount = 0;
-
-            try {
-
-                for (const question of parsedQuestions) {
-
-                    await apiRequest("/demo-questions", {
-                        method: "POST",
-                        body: JSON.stringify(question)
-                    });
-
-                    savedCount++;
-                }
-
-                document.getElementById("bulkQuestions").value = "";
-
-                await loadQuestions();
-
-                showMessage(
-                    "bulkMessage",
-                    savedCount + " demo questions saved successfully!",
-                    "success"
-                );
-
-            } catch (error) {
-
-                await loadQuestions();
-
-                showMessage(
-                    "bulkMessage",
-                    savedCount + " saved. Error: " + error.message,
-                    "error"
-                );
-
-            } finally {
-
-                button.disabled = false;
-                button.textContent = "💾 Save All Demo Questions";
-
-            }
-        }
-
-        // CLEAR BULK TEXT
-        function clearBulkQuestions() {
-
-            document.getElementById("bulkQuestions").value = "";
-
-            const message = document.getElementById("bulkMessage");
-
-            message.className = "message";
-            message.textContent = "";
-        }
-
-        // OPEN EDIT MODAL
-        function openEditModal(q) {
-
-            document.getElementById("editQuestionId").value =
-                q.id ?? q.demo_question_id;
-
-            document.getElementById("editQuestionText").value =
-                q.question_text || "";
-
-            document.getElementById("editOptionA").value =
-                q.option_a || "";
-
-            document.getElementById("editOptionB").value =
-                q.option_b || "";
-
-            document.getElementById("editOptionC").value =
-                q.option_c || "";
-
-            document.getElementById("editOptionD").value =
-                q.option_d || "";
-
-            document.getElementById("editCorrectAnswer").value =
-                q.correct_answer || "A";
-
-            document.getElementById("editMessage").className = "message";
-
-            editModal.show();
-        }
-
-        // UPDATE QUESTION
-        async function updateQuestion() {
-
-            const id = document.getElementById("editQuestionId").value;
-
-            const question = {
-
-                question_text:
-                    document.getElementById("editQuestionText").value.trim(),
-
-                option_a:
-                    document.getElementById("editOptionA").value.trim(),
-
-                option_b:
-                    document.getElementById("editOptionB").value.trim(),
-
-                option_c:
-                    document.getElementById("editOptionC").value.trim(),
-
-                option_d:
-                    document.getElementById("editOptionD").value.trim(),
-
-                correct_answer:
-                    document.getElementById("editCorrectAnswer").value
-
+            current = {
+                question_text: (numberedQuestion || questionLabel)[1].trim(),
+                option_a: "",
+                option_b: "",
+                option_c: "",
+                option_d: "",
+                correct_answer: ""
             };
 
-            if (!validateQuestion(question)) {
-
-                showMessage(
-                    "editMessage",
-                    "Please fill in all fields.",
-                    "error"
-                );
-
-                return;
-            }
-
-            try {
-
-                await apiRequest("/demo-questions/" + id, {
-                    method: "PUT",
-                    body: JSON.stringify(question)
-                });
-
-                editModal.hide();
-
-                await loadQuestions();
-
-                alert("Demo question updated successfully!");
-
-            } catch (error) {
-
-                showMessage("editMessage", error.message, "error");
-
-            }
+            readingAnswer = false;
+            continue;
         }
 
-        // DELETE QUESTION
-        async function deleteQuestion(id) {
+        if (!current) {
 
-            const confirmed = confirm(
-                "Are you sure you want to delete this demo question?"
-            );
-
-            if (!confirmed) return;
-
-            try {
-
-                await apiRequest("/demo-questions/" + id, {
-                    method: "DELETE"
-                });
-
-                await loadQuestions();
-
-                alert("Demo question deleted successfully!");
-
-            } catch (error) {
-
-                alert(error.message);
-
-            }
+            current = {
+                question_text: "",
+                option_a: "",
+                option_b: "",
+                option_c: "",
+                option_d: "",
+                correct_answer: ""
+            };
         }
 
-        // INITIALIZE
-        loadQuestions();
+        const answerMatch = line.match(
+            /^(?:answer|ans)\s*[:=\-]\s*(.*)$/i
+        );
 
-    </script>
+        if (answerMatch) {
 
+            current.correct_answer = answerMatch[1].trim();
+            readingAnswer = true;
+            continue;
+        }
+
+        if (readingAnswer) {
+
+            current.correct_answer +=
+                (current.correct_answer ? "\n" : "") + line;
+
+        } else {
+
+            current.question_text +=
+                (current.question_text ? "\n" : "") + line;
+        }
+    }
+
+    if (current) saveCurrent();
+
+    if (parsed.length === 0) {
+        throw new Error("No valid demo questions found.");
+    }
+
+    return parsed;
+}
+
+/* SAVE BULK QUESTIONS */
+
+async function saveBulkQuestions() {
+
+    const text = document.getElementById("bulkQuestions")
+        .value.trim();
+
+    if (!text) {
+
+        showMessage(
+            "bulkMessage",
+            "Please enter demo questions.",
+            "error"
+        );
+
+        return;
+    }
+
+    let parsedQuestions;
+
+    try {
+
+        parsedQuestions = parseBulkQuestions(text);
+
+    } catch (error) {
+
+        showMessage("bulkMessage", error.message, "error");
+        return;
+    }
+
+    const button = document.getElementById("saveBulkButton");
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    let savedCount = 0;
+
+    try {
+
+        for (const question of parsedQuestions) {
+
+            await apiRequest("/demo-questions", {
+                method: "POST",
+                body: JSON.stringify(question)
+            });
+
+            savedCount++;
+        }
+
+        document.getElementById("bulkQuestions").value = "";
+
+        await loadQuestions();
+
+        showMessage(
+            "bulkMessage",
+            savedCount + " demo questions saved successfully!",
+            "success"
+        );
+
+    } catch (error) {
+
+        await loadQuestions();
+
+        showMessage(
+            "bulkMessage",
+            savedCount + " saved. Error: " + error.message,
+            "error"
+        );
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "💾 Save All Demo Questions";
+    }
+}
+
+/* CLEAR BULK TEXT */
+
+function clearBulkQuestions() {
+
+    document.getElementById("bulkQuestions").value = "";
+
+    const message = document.getElementById("bulkMessage");
+
+    message.className = "message";
+    message.textContent = "";
+}
+
+/* OPEN EDIT MODAL */
+
+function openEditModal(q) {
+
+    document.getElementById("editQuestionId").value =
+        q.id ?? q.demo_question_id;
+
+    document.getElementById("editQuestionText").value =
+        q.question_text || "";
+
+    document.getElementById("editCorrectAnswer").value =
+        getAnswer(q);
+
+    document.getElementById("editMessage").className = "message";
+
+    editModal.show();
+}
+
+/* UPDATE QUESTION */
+
+async function updateQuestion() {
+
+    const id = document.getElementById("editQuestionId").value;
+
+    const question = {
+        question_text: document.getElementById("editQuestionText").value.trim(),
+        option_a: "",
+        option_b: "",
+        option_c: "",
+        option_d: "",
+        correct_answer: document.getElementById("editCorrectAnswer").value.trim()
+    };
+
+    if (!validateQuestion(question)) {
+
+        showMessage(
+            "editMessage",
+            "Please enter both the question and answer.",
+            "error"
+        );
+
+        return;
+    }
+
+    try {
+
+        await apiRequest("/demo-questions/" + id, {
+            method: "PUT",
+            body: JSON.stringify(question)
+        });
+
+        editModal.hide();
+
+        await loadQuestions();
+
+        await bbAlert("Demo question updated successfully!", "success");
+
+    } catch (error) {
+
+        showMessage("editMessage", error.message, "error");
+    }
+}
+
+/* DELETE QUESTION */
+
+async function deleteQuestion(id) {
+
+    const confirmed = await bbConfirm(
+        "Are you sure you want to delete this demo question?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        await apiRequest("/demo-questions/" + id, {
+            method: "DELETE"
+        });
+
+        await loadQuestions();
+
+        await bbAlert("Demo question deleted successfully!", "success");
+
+    } catch (error) {
+
+        await bbAlert(error.message, "error");
+    }
+}
+
+/* INITIALIZE */
+
+loadQuestions();
+
+</script>
+
+    <script src="popup.js"></script>
 </body>
 </html>

@@ -15,7 +15,28 @@ const adminAuth = require("./middleware/authMiddleware");
 const app = express();
 
 // Middleware
-app.use(cors());
+const defaultCorsOrigins = [
+    "https://brainbattel-2026-frontend.vercel.app",
+    "https://brainbattel-2026.onrender.com",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:5000",
+    "http://127.0.0.1:5000"
+];
+const allowedCorsOrigins = new Set(
+    (process.env.CORS_ORIGINS || defaultCorsOrigins.join(","))
+        .split(",")
+        .map(origin => origin.trim())
+        .filter(Boolean)
+);
+
+app.use(cors({
+    origin(origin, callback) {
+        callback(null, !origin || allowedCorsOrigins.has(origin));
+    }
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -30,14 +51,11 @@ app.get("/", (req, res) => {
 // Database connection test
 app.get("/api/db-test", async (req, res) => {
     try {
-        const [result] = await db.query(
-            "SELECT DATABASE() AS database_name"
-        );
+        await db.query("SELECT 1");
 
         res.json({
             success: true,
-            message: "Database connected successfully!",
-            database: result[0].database_name
+            message: "Database connected successfully."
         });
 
     } catch (error) {
@@ -52,26 +70,56 @@ app.get("/api/db-test", async (req, res) => {
 
 // Create team registration table
 async function createTeamTable() {
-    try {
-        await db.query(`
-            CREATE TABLE IF NOT EXISTS team_registrations (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                team_name VARCHAR(100) NOT NULL UNIQUE,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS team_registrations (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            team_name VARCHAR(100) NOT NULL UNIQUE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
 
-        console.log("Team registration table ready!");
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS team_round_scores (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            team_id INT NOT NULL,
+            round_number TINYINT UNSIGNED NOT NULL,
+            score INT NOT NULL DEFAULT 0,
+            UNIQUE KEY uq_team_round_score (team_id, round_number)
+        )
+    `);
 
-    } catch (error) {
-        console.error("Team Table Error:", error.message);
-    }
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS team_question_scores (
+            question_id INT NOT NULL PRIMARY KEY,
+            team_id INT NOT NULL,
+            round_number TINYINT UNSIGNED NOT NULL,
+            marks INT NOT NULL DEFAULT 5,
+            awarded TINYINT(1) NOT NULL DEFAULT 1,
+            KEY idx_team_question_scores_team_round (team_id, round_number)
+        )
+    `);
+
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS demo_questions (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            question_text TEXT NOT NULL,
+            option_a TEXT,
+            option_b TEXT,
+            option_c TEXT,
+            option_d TEXT,
+            correct_answer TEXT NOT NULL
+        )
+    `);
+
+    console.log("Runtime tables ready!");
 }
 
 // Register teams
 app.post("/api/teams/register", async (req, res) => {
+    let connection;
+
     try {
-        const { teams } = req.body;
+        const teams = req.body && req.body.teams;
 
         if (!Array.isArray(teams) || teams.length === 0) {
             return res.status(400).json({
@@ -87,14 +135,28 @@ app.post("/api/teams/register", async (req, res) => {
             });
         }
 
+        if (teams.some(team => typeof team !== "string")) {
+            return res.status(400).json({
+                success: false,
+                message: "Every team name must be text."
+            });
+        }
+
         const cleanTeams = teams.map(team =>
-            String(team).trim()
+            team.trim()
         );
 
         if (cleanTeams.some(team => !team)) {
             return res.status(400).json({
                 success: false,
                 message: "Team names cannot be empty."
+            });
+        }
+
+        if (cleanTeams.some(team => team.length > 100)) {
+            return res.status(400).json({
+                success: false,
+                message: "Team names cannot exceed 100 characters."
             });
         }
 
@@ -109,12 +171,34 @@ app.post("/api/teams/register", async (req, res) => {
             });
         }
 
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
         for (const team of cleanTeams) {
-            await db.query(
+            const [existingTeams] = await connection.query(
+                `SELECT id
+                 FROM team_registrations
+                 WHERE LOWER(team_name) = LOWER(?)
+                 LIMIT 1
+                 FOR UPDATE`,
+                [team]
+            );
+
+            if (existingTeams.length) {
+                await connection.rollback();
+                return res.status(409).json({
+                    success: false,
+                    message: "One or more team names are already registered."
+                });
+            }
+
+            await connection.query(
                 "INSERT INTO team_registrations (team_name) VALUES (?)",
                 [team]
             );
         }
+
+        await connection.commit();
 
         res.status(201).json({
             success: true,
@@ -123,12 +207,31 @@ app.post("/api/teams/register", async (req, res) => {
         });
 
     } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Team Registration Rollback Error:", rollbackError);
+            }
+        }
+
+        if (error.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({
+                success: false,
+                message: "One or more team names are already registered."
+            });
+        }
+
         console.error("Team Registration Error:", error);
 
         res.status(500).json({
             success: false,
             message: "Team registration failed."
         });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
@@ -267,6 +370,11 @@ app.delete("/api/teams/:id", adminAuth, async (req, res) => {
             [teamId]
         );
 
+        await connection.query(
+            "DELETE FROM team_question_scores WHERE team_id = ?",
+            [teamId]
+        );
+
         // Delete the registered team.
         await connection.query(
             "DELETE FROM team_registrations WHERE id = ?",
@@ -315,6 +423,23 @@ app.use("/api", leaderboardRoutes);
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
+    const requiredEnvironment = [
+        "DB_HOST",
+        "DB_USER",
+        "DB_PASSWORD",
+        "DB_NAME",
+        "JWT_SECRET"
+    ];
+    const missingEnvironment = requiredEnvironment.filter(
+        name => !process.env[name]
+    );
+
+    if (missingEnvironment.length) {
+        throw new Error(
+            `Missing required environment variables: ${missingEnvironment.join(", ")}`
+        );
+    }
+
     await createTeamTable();
 
     app.listen(PORT, () => {
@@ -324,4 +449,17 @@ async function startServer() {
     });
 }
 
-startServer();
+if (require.main === module) {
+    startServer().catch(error => {
+        console.error("Server startup failed:", error.message);
+        db.end()
+            .catch(closeError => {
+                console.error("Database pool cleanup failed:", closeError.message);
+            })
+            .finally(() => {
+                process.exitCode = 1;
+            });
+    });
+}
+
+module.exports = app;

@@ -1,0 +1,124 @@
+/* =====================================
+   BRAIN BATTEL - COMMON POPUP DESIGN
+===================================== */
+
+.bb-popup-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 15, 0.82);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999999;
+    padding: 20px;
+    animation: bbFadeIn 0.2s ease;
+}
+
+.bb-popup {
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(145deg, #21123d, #10091f);
+    border: 2px solid #8b42ff;
+    border-radius: 18px;
+    padding: 28px;
+    text-align: center;
+    box-shadow: 0 0 25px rgba(139, 66, 255, 0.45);
+    animation: bbPopupIn 0.25s ease;
+}
+
+.bb-popup-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.bb-popup-title {
+    color: #ffd84d;
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.bb-popup-message {
+    color: #ffffff;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    margin-bottom: 24px;
+}
+
+.bb-popup-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #8b42ff;
+    border-radius: 9px;
+    background: #10091f;
+    color: #ffffff;
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 20px;
+}
+
+.bb-popup-input:focus {
+    border-color: #ffd84d;
+    box-shadow: 0 0 10px rgba(255, 216, 77, 0.3);
+}
+
+.bb-popup-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.bb-popup-btn {
+    min-width: 105px;
+    padding: 11px 22px;
+    border: none;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.bb-popup-primary {
+    background: #ffd84d;
+    color: #21123d;
+}
+
+.bb-popup-secondary {
+    background: #49316d;
+    color: #ffffff;
+    border: 1px solid #9b6be5;
+}
+
+.bb-popup-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+}
+
+@keyframes bbFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes bbPopupIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 480px) {
+    .bb-popup {
+        padding: 22px 18px;
+    }
+
+    .bb-popup-title {
+        font-size: 20px;
+    }
+}

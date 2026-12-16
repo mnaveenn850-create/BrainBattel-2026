@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -201,6 +201,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
@@ -501,7 +502,7 @@
 
 
                 showMessage(
-                    result.total + " teams registered successfully in MySQL!",
+                    result.teams.length + " teams registered successfully in MySQL!",
                     "success"
                 );
 
@@ -539,5 +540,6 @@
 
     </script>
 
+    <script src="popup.js"></script>
 </body>
 </html>

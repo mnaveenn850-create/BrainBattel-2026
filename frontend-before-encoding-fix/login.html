@@ -1,0 +1,461 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Login | BRAIN BATTEL</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at top, #241044, #090611 70%);
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        nav {
+            padding: 18px 7%;
+            background: rgba(10, 5, 20, 0.9);
+            border-bottom: 1px solid #792cff;
+            box-shadow: 0 0 15px rgba(121, 44, 255, 0.3);
+        }
+
+        .brand {
+            color: #ffd700;
+            font-size: 25px;
+            font-weight: bold;
+            text-decoration: none;
+            letter-spacing: 2px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 14px;
+        }
+
+        nav a:hover {
+            color: #ffd700;
+        }
+
+        .login-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 15px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 430px;
+            padding: 38px;
+            background: rgba(24, 12, 43, 0.96);
+            border: 1px solid #8b45ff;
+            border-radius: 18px;
+            box-shadow: 0 0 30px rgba(139, 69, 255, 0.3);
+        }
+
+        .brain-icon {
+            font-size: 55px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .title {
+            text-align: center;
+            color: #ffd700;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #b9a9ce;
+            margin: 12px 0 30px;
+            font-size: 14px;
+        }
+
+        label {
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            background: #10091e;
+            border: 1px solid #7540bd;
+            color: white;
+            padding: 13px;
+            border-radius: 8px;
+        }
+
+        .form-control:focus {
+            background: #10091e;
+            color: white;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+        }
+
+        .form-control::placeholder {
+            color: #9c8caf;
+        }
+
+        .password-group {
+            position: relative;
+        }
+
+        .password-group input {
+            padding-right: 75px;
+        }
+
+        .show-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ffd700;
+            cursor: pointer;
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #792cff, #a34cff);
+            color: white;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+        .btn-login:hover {
+            background: linear-gradient(90deg, #923fff, #b56aff);
+            box-shadow: 0 0 15px #792cff;
+        }
+
+        .btn-login:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .error {
+            display: block;
+            background: #421c27;
+            border: 1px solid #ff526b;
+            color: #ff9aa9;
+        }
+
+        .success {
+            display: block;
+            background: #123b27;
+            border: 1px solid #20c879;
+            color: #7dffb1;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 25px;
+            color: #c8b8df;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            color: #ffd700;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #8e7ca5;
+            font-size: 13px;
+        }
+
+        @media(max-width: 576px) {
+            .login-card {
+                padding: 25px;
+            }
+
+            .title {
+                font-size: 24px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <nav class="d-flex justify-content-between align-items-center flex-wrap">
+
+        <a href="index.html" class="brand">
+            ðŸ§  BRAIN BATTEL
+        </a>
+
+        <div>
+            <a href="index.html">Home</a>
+            <a href="rounds.html">Rounds</a>
+            <a href="rules.html">Rules</a>
+            <a href="register.html">Register</a>
+        </div>
+
+    </nav>
+
+
+    <!-- Login Section -->
+    <div class="login-container">
+
+        <div class="login-card">
+
+            <div class="brain-icon">ðŸ§ </div>
+
+            <h1 class="title">ADMIN LOGIN</h1>
+
+            <p class="subtitle">
+                Welcome back! Login to manage BRAIN BATTEL 2026.
+            </p>
+
+
+            <!-- Login Form -->
+            <form id="loginForm">
+
+                <div class="mb-4">
+
+                    <label for="username">Admin Username</label>
+
+                    <input
+                        type="text"
+                        id="username"
+                        class="form-control"
+                        placeholder="Enter admin username"
+                        autocomplete="username"
+                        required>
+
+                </div>
+
+
+                <div class="mb-3">
+
+                    <label for="password">Password</label>
+
+                    <div class="password-group">
+
+                        <input
+                            type="password"
+                            id="password"
+                            class="form-control"
+                            placeholder="Enter admin password"
+                            autocomplete="current-password"
+                            required>
+
+                        <span
+                            class="show-password"
+                            onclick="togglePassword()">
+
+                            SHOW
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <button
+                    type="submit"
+                    class="btn-login"
+                    id="loginButton">
+
+                    LOGIN
+
+                </button>
+
+            </form>
+
+
+            <!-- Message -->
+            <div id="messageBox" class="message"></div>
+
+
+            <a href="index.html" class="back-link">
+                â† Back to Home
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <footer>
+        Â© 2026 BRAIN BATTEL | Think Fast â€“ Press First â€“ Answer Smart!
+    </footer>
+
+
+    <script>
+
+        // Backend API
+        const API_URL = "https://brainbattel-2026.onrender.com/api/auth/login";
+
+
+        // Show / Hide Password
+        function togglePassword() {
+
+            const password = document.getElementById("password");
+
+            const button = document.querySelector(".show-password");
+
+            if (password.type === "password") {
+
+                password.type = "text";
+
+                button.textContent = "HIDE";
+
+            } else {
+
+                password.type = "password";
+
+                button.textContent = "SHOW";
+
+            }
+
+        }
+
+
+        // Display Message
+        function showMessage(message, type) {
+
+            const box = document.getElementById("messageBox");
+
+            box.className = "message " + type;
+
+            box.textContent = message;
+
+        }
+
+
+        // Admin Login
+        document.getElementById("loginForm").addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                const username = document.getElementById("username").value.trim();
+
+                const password = document.getElementById("password").value;
+
+                const button = document.getElementById("loginButton");
+
+                button.disabled = true;
+
+                button.textContent = "LOGGING IN...";
+
+
+                try {
+
+                    const response = await fetch(API_URL, {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            username: username,
+                            password: password
+                        })
+
+                    });
+
+
+                    const result = await response.json();
+
+
+                    if (!response.ok || !result.success) {
+
+                        throw new Error(
+                            result.message || "Login failed."
+                        );
+
+                    }
+
+
+                    // Save authentication information
+                    localStorage.setItem("adminToken", result.token);
+
+                    localStorage.setItem(
+                        "adminInfo",
+                        JSON.stringify(result.admin)
+                    );
+
+
+                    showMessage(
+                        "Login successful! Redirecting...",
+                        "success"
+                    );
+
+
+                    // Open Admin Dashboard
+                    setTimeout(() => {
+
+                        window.location.href = "dashboard.html";
+
+                    }, 1000);
+
+
+                } catch (error) {
+
+                    console.error("Login Error:", error);
+
+                    showMessage(
+                        error.message === "Failed to fetch"
+                            ? "Cannot connect to backend. Please start your server."
+                            : error.message,
+                        "error"
+                    );
+
+                    button.disabled = false;
+
+                    button.textContent = "LOGIN";
+
+                }
+
+            }
+        );
+
+    </script>
+
+    <script src="popup.js"></script>
+</body>
+</html>
+

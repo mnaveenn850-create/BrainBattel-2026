@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -457,6 +457,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
@@ -833,9 +834,9 @@
 
         // LOGOUT
 
-        function logout() {
+        async function logout() {
 
-            if (confirm("Are you sure you want to logout?")) {
+            if (await bbConfirm("Are you sure you want to logout?")) {
 
                 localStorage.removeItem("adminToken");
                 localStorage.removeItem("adminInfo");
@@ -870,7 +871,10 @@
                 localStorage.removeItem("adminToken");
                 localStorage.removeItem("adminInfo");
 
-                alert("Your admin session has expired. Please login again.");
+                await bbAlert(
+                    "Your admin session has expired. Please login again.",
+                    "warning"
+                );
 
                 window.location.replace("login.html");
 
@@ -1038,11 +1042,11 @@
             );
 
             if (!team) {
-                alert("Team not found.");
+                await bbAlert("Team not found.", "error");
                 return;
             }
 
-            const newName = prompt(
+            const newName = await bbPrompt(
                 "Enter the new team name:",
                 team.team_name
             );
@@ -1054,17 +1058,17 @@
             const cleanName = newName.trim();
 
             if (!cleanName) {
-                alert("Team name cannot be empty.");
+                await bbAlert("Team name cannot be empty.", "warning");
                 return;
             }
 
             if (cleanName.length > 100) {
-                alert("Team name cannot exceed 100 characters.");
+                await bbAlert("Team name cannot exceed 100 characters.", "warning");
                 return;
             }
 
             if (cleanName === team.team_name) {
-                alert("No changes were made.");
+                await bbAlert("No changes were made.", "info");
                 return;
             }
 
@@ -1080,7 +1084,10 @@
                     }
                 );
 
-                alert(data.message || "Team updated successfully!");
+                await bbAlert(
+                    data.message || "Team updated successfully!",
+                    "success"
+                );
 
                 await loadTeams();
 
@@ -1088,7 +1095,7 @@
 
                 console.error("Edit Team Error:", error);
 
-                alert(error.message || "Unable to update team.");
+                await bbAlert(error.message || "Unable to update team.", "error");
 
             }
 
@@ -1104,11 +1111,11 @@
             );
 
             if (!team) {
-                alert("Team not found.");
+                await bbAlert("Team not found.", "error");
                 return;
             }
 
-            const confirmation = confirm(
+            const confirmation = await bbConfirm(
                 `Are you sure you want to delete "${team.team_name}"?\n\n` +
                 "This action will also delete this team's saved round scores.\n\n" +
                 "This action cannot be undone."
@@ -1127,7 +1134,10 @@
                     }
                 );
 
-                alert(data.message || "Team deleted successfully!");
+                await bbAlert(
+                    data.message || "Team deleted successfully!",
+                    "success"
+                );
 
                 await loadTeams();
 
@@ -1135,7 +1145,7 @@
 
                 console.error("Delete Team Error:", error);
 
-                alert(error.message || "Unable to delete team.");
+                await bbAlert(error.message || "Unable to delete team.", "error");
 
             }
 
@@ -1169,6 +1179,7 @@
 
     </script>
 
+    <script src="popup.js"></script>
 </body>
 
 </html>

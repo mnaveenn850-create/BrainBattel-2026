@@ -1,0 +1,610 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Team Registration | Admin | BRAIN BATTEL</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #241044, #090611 65%);
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 25px 15px;
+            background: #10091e;
+            border-right: 1px solid #792cff;
+            box-shadow: 0 0 20px rgba(121, 44, 255, 0.2);
+        }
+
+        .brand {
+            color: #ffd700;
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #d8c9ed;
+            text-decoration: none;
+            padding: 13px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #792cff;
+            color: white;
+        }
+
+        .sidebar .logout {
+            margin-top: 35px;
+            background: #421c27;
+            color: #ff9aa9;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .page-title {
+            color: #ffd700;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .admin-badge {
+            background: #241044;
+            border: 1px solid #792cff;
+            padding: 10px 18px;
+            border-radius: 20px;
+            color: #ffd700;
+        }
+
+        .registration-card {
+            max-width: 850px;
+            margin: 20px auto;
+            background: rgba(24, 12, 43, 0.95);
+            border: 1px solid #8b45ff;
+            border-radius: 18px;
+            padding: 35px;
+            box-shadow: 0 0 25px rgba(139, 69, 255, 0.25);
+        }
+
+        .title {
+            color: #ffd700;
+            font-weight: bold;
+            text-align: center;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #c8b8df;
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+
+        label {
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            background: #10091e;
+            border: 1px solid #7540bd;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .form-control:focus {
+            background: #10091e;
+            color: white;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+        }
+
+        .form-control::placeholder {
+            color: #9c8caf;
+        }
+
+        .team-box {
+            background: #140b25;
+            border: 1px solid #6135a0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .team-number {
+            color: #ffd700;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .btn-generate {
+            background: #ffd700;
+            color: #170d27;
+            font-weight: bold;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+        }
+
+        .btn-generate:hover {
+            background: #ffea70;
+        }
+
+        .btn-register {
+            background: linear-gradient(90deg, #792cff, #a34cff);
+            color: white;
+            font-weight: bold;
+            border: none;
+            padding: 14px;
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .btn-register:hover {
+            background: linear-gradient(90deg, #923fff, #b56aff);
+            color: white;
+        }
+
+        .btn-register:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            display: none;
+            padding: 13px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .success {
+            display: block;
+            background: #123b27;
+            border: 1px solid #20c879;
+            color: #7dffb1;
+        }
+
+        .error {
+            display: block;
+            background: #421c27;
+            border: 1px solid #ff526b;
+            color: #ff9aa9;
+        }
+
+        .info {
+            color: #b9a9ce;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        @media(max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                min-height: auto;
+                position: relative;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .sidebar a {
+                display: inline-block;
+            }
+
+            .registration-card {
+                padding: 22px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+
+    <!-- ADMIN SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">ðŸ§  BRAIN BATTEL</div>
+
+        <a href="dashboard.html">ðŸ“Š Dashboard</a>
+
+        <a href="admin-register.html" class="active">ðŸ‘¥ Team Registration</a>
+
+        <a href="admin-rounds.html">ðŸ† Competition Rounds</a>
+
+        <a href="admin-rules.html">ðŸ“œ Rules & Regulations</a>
+
+        <a href="questions.html">â“ Questions</a>
+
+        <a href="leaderboard.html">ðŸ“ˆ Leaderboard</a>
+
+        <a href="results.html">ðŸ¥‡ Results</a>
+
+        <a href="#" class="logout" onclick="logout()">ðŸšª Logout</a>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <div class="topbar">
+
+            <h1 class="page-title">Team Registration</h1>
+
+            <div class="admin-badge">
+                ðŸ‘¤ Admin Panel
+            </div>
+
+        </div>
+
+
+        <div class="registration-card">
+
+            <h2 class="title">TEAM REGISTRATION</h2>
+
+            <p class="subtitle">
+                Register teams for BRAIN BATTEL 2026
+            </p>
+
+
+            <div class="mb-4">
+
+                <label for="teamCount">Number of Teams</label>
+
+                <div class="input-group">
+
+                    <input
+                        type="number"
+                        id="teamCount"
+                        class="form-control"
+                        min="2"
+                        max="40"
+                        value="2"
+                        placeholder="Enter number of teams">
+
+                    <button
+                        class="btn btn-generate"
+                        type="button"
+                        onclick="generateTeams()">
+
+                        Generate
+
+                    </button>
+
+                </div>
+
+                <small class="text-secondary">
+                    Minimum 2 teams and maximum 40 teams.
+                </small>
+
+            </div>
+
+
+            <div id="teamInputs"></div>
+
+
+            <button
+                class="btn btn-register"
+                id="registerButton"
+                onclick="registerTeams()">
+
+                REGISTER TEAMS
+
+            </button>
+
+
+            <div id="messageBox" class="message"></div>
+
+
+            <p class="info">
+                Team registration details will be saved in the MySQL database.
+            </p>
+
+        </div>
+
+    </main>
+
+
+    <script>
+
+        // ADMIN LOGIN PROTECTION
+        const token = localStorage.getItem("adminToken");
+
+        if (!token) {
+            window.location.replace("login.html");
+        }
+
+
+        // LOGOUT
+        function logout() {
+
+            if (confirm("Are you sure you want to logout?")) {
+
+                localStorage.removeItem("adminToken");
+                localStorage.removeItem("adminInfo");
+
+                window.location.replace("login.html");
+
+            }
+
+        }
+
+
+        // BACKEND API
+        const API_URL = "https://brainbattel-2026.onrender.com/api/teams/register";
+
+
+        // GENERATE TEAM INPUTS
+        function generateTeams() {
+
+            const count = parseInt(
+                document.getElementById("teamCount").value
+            );
+
+            const container = document.getElementById("teamInputs");
+
+            hideMessage();
+
+            if (!count || count < 2 || count > 40) {
+
+                showMessage(
+                    "Please enter between 2 and 40 teams.",
+                    "error"
+                );
+
+                return;
+            }
+
+            container.innerHTML = "";
+
+            for (let i = 1; i <= count; i++) {
+
+                const div = document.createElement("div");
+
+                div.className = "team-box";
+
+                div.innerHTML = `
+                    <div class="team-number">TEAM ${i}</div>
+
+                    <input
+                        type="text"
+                        class="form-control team-name"
+                        placeholder="Enter Team ${i} Name"
+                        maxlength="100"
+                        required>
+                `;
+
+                container.appendChild(div);
+
+            }
+
+        }
+
+
+        // SHOW MESSAGE
+        function showMessage(message, type) {
+
+            const box = document.getElementById("messageBox");
+
+            box.className = "message " + type;
+
+            box.textContent = message;
+
+        }
+
+
+        // HIDE MESSAGE
+        function hideMessage() {
+
+            const box = document.getElementById("messageBox");
+
+            box.className = "message";
+
+            box.textContent = "";
+
+        }
+
+
+        // REGISTER TEAMS
+        async function registerTeams() {
+
+            const button = document.getElementById("registerButton");
+
+            const inputs = document.querySelectorAll(".team-name");
+
+            hideMessage();
+
+            if (inputs.length < 2) {
+
+                showMessage(
+                    "Please generate the team name fields first.",
+                    "error"
+                );
+
+                return;
+            }
+
+            const teams = Array.from(inputs).map(input =>
+                input.value.trim()
+            );
+
+
+            if (teams.some(name => name === "")) {
+
+                showMessage(
+                    "Please enter all team names.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            const uniqueNames = teams.map(name => name.toLowerCase());
+
+            if (new Set(uniqueNames).size !== teams.length) {
+
+                showMessage(
+                    "Duplicate team names are not allowed.",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            button.disabled = true;
+
+            button.textContent = "REGISTERING...";
+
+
+            try {
+
+                const response = await fetch(API_URL, {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        teams: teams
+                    })
+
+                });
+
+
+                const result = await response.json();
+
+
+                if (!response.ok || !result.success) {
+
+                    throw new Error(
+                        result.message || "Registration failed."
+                    );
+
+                }
+
+
+                localStorage.setItem(
+                    "bb_registered_teams",
+                    JSON.stringify(result.teams)
+                );
+
+
+                let S = {};
+
+                try {
+
+                    S = JSON.parse(localStorage.getItem("bb")) || {};
+
+                } catch (error) {
+
+                    S = {};
+
+                }
+
+
+                S.N = result.teams.length;
+                S.names = result.teams;
+                S.teams = [];
+                S.ph = "setup";
+                S.step = 1;
+
+
+                localStorage.setItem(
+                    "bb",
+                    JSON.stringify(S)
+                );
+
+
+                showMessage(
+                    result.total + " teams registered successfully in MySQL!",
+                    "success"
+                );
+
+
+                button.textContent = "REGISTRATION SUCCESSFUL";
+
+            }
+
+            catch (error) {
+
+                console.error("Registration Error:", error);
+
+                showMessage(
+                    error.message === "Failed to fetch"
+                        ? "Cannot connect to the backend. Please start your Node.js server."
+                        : error.message,
+                    "error"
+                );
+
+                button.disabled = false;
+
+                button.textContent = "REGISTER TEAMS";
+
+            }
+
+        }
+
+
+        // GENERATE TWO INPUTS ON PAGE LOAD
+        window.onload = function () {
+
+            generateTeams();
+
+        };
+
+    </script>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>
+

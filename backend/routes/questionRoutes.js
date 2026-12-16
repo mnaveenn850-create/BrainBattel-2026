@@ -28,7 +28,7 @@ router.get("/competitions", async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to load competitions."
         });
     }
 });
@@ -73,7 +73,7 @@ router.get("/rounds", async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to load rounds."
         });
     }
 });
@@ -81,7 +81,7 @@ router.get("/rounds", async (req, res) => {
 // ==========================================
 // GET QUESTIONS
 // ==========================================
-router.get("/questions", async (req, res) => {
+router.get("/questions", adminAuth, async (req, res) => {
     try {
         const { round_id } = req.query;
 
@@ -122,7 +122,7 @@ router.get("/questions", async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to load questions."
         });
     }
 });
@@ -131,135 +131,197 @@ router.get("/questions", async (req, res) => {
 // VALIDATE QUESTION
 // ==========================================
 function validateQuestion(question) {
-
-    const requiredFields = [
-        "question_text",
-        "option_a",
-        "option_b",
-        "option_c",
-        "option_d"
-    ];
-
-    for (const field of requiredFields) {
-        if (
-            !question[field] ||
-            !String(question[field]).trim()
-        ) {
-            return `${field} is missing.`;
-        }
+    if (
+        !question ||
+        !String(question.question_text || "").trim()
+    ) {
+        return "Question text is required.";
     }
 
-    const answer = String(question.correct_answer || "")
-        .trim()
-        .toUpperCase();
+    if (!String(question.correct_answer || "").trim()) {
+        return "Full-text answer is required.";
+    }
 
-    if (!["A", "B", "C", "D"].includes(answer)) {
-        return "Correct answer must be A, B, C or D.";
+    if (
+        question.marks !== undefined &&
+        question.marks !== null &&
+        question.marks !== "" &&
+        Number(question.marks) !== 5
+    ) {
+        return "Each question must be worth 5 marks.";
     }
 
     return null;
+}
+
+function normalizeCorrectAnswer(answer) {
+    return String(answer || "").trim();
+}
+
+function isPositiveInteger(value) {
+    const number = Number(value);
+    return Number.isInteger(number) && number > 0;
+}
+
+async function findDuplicateQuestion(
+    queryable,
+    table,
+    questionText,
+    roundId = null,
+    excludeId = null
+) {
+    const params = [questionText];
+    let sql = `SELECT id FROM ${table}
+               WHERE LOWER(TRIM(question_text)) = LOWER(?)`;
+
+    if (roundId !== null) {
+        sql += " AND round_id = ?";
+        params.push(roundId);
+    }
+
+    if (excludeId !== null) {
+        sql += " AND id <> ?";
+        params.push(excludeId);
+    }
+
+    sql += " LIMIT 1";
+
+    const [rows] = await queryable.query(sql, params);
+    return rows.length > 0;
 }
 
 // ==========================================
 // ADD SINGLE QUESTION
 // ==========================================
 router.post("/questions", adminAuth, async (req, res) => {
+    let connection;
 
     try {
-        const {
-            round_id,
-            question_text,
-            option_a,
-            option_b,
-            option_c,
-            option_d,
-            correct_answer,
-            marks
-        } = req.body;
+        const body = req.body || {};
+        const roundId = Number(body.round_id);
+        const questionText = String(body.question_text || "").trim();
+        const correctAnswer = normalizeCorrectAnswer(body.correct_answer);
+        const error = validateQuestion({
+            question_text: questionText,
+            correct_answer: correctAnswer,
+            marks: body.marks
+        });
 
-        const question = {
-            question_text,
-            option_a,
-            option_b,
-            option_c,
-            option_d,
-            correct_answer
-        };
-
-        const error = validateQuestion(question);
-
-        if (!round_id || error) {
+        if (!isPositiveInteger(roundId) || error) {
             return res.status(400).json({
                 success: false,
-                message: error || "Round ID is required."
+                message: error || "A valid round ID is required."
             });
         }
 
-        const connection = await db.getConnection();
+        connection = await db.getConnection();
+        await connection.beginTransaction();
 
-        try {
-            await connection.beginTransaction();
+        const [roundRows] = await connection.query(
+            "SELECT total_questions FROM rounds WHERE id = ? FOR UPDATE",
+            [roundId]
+        );
 
-            const [numberRows] = await connection.query(
-                `SELECT COALESCE(MAX(question_number), 0) + 1 AS next_number
-                 FROM questions
-                 WHERE round_id = ?
-                 FOR UPDATE`,
-                [round_id]
-            );
-
-            const questionNumber = numberRows[0].next_number;
-
-            await connection.query(
-                `INSERT INTO questions
-                (
-                    round_id,
-                    question_number,
-                    question_text,
-                    option_a,
-                    option_b,
-                    option_c,
-                    option_d,
-                    correct_answer,
-                    marks
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    round_id,
-                    questionNumber,
-                    question_text.trim(),
-                    option_a.trim(),
-                    option_b.trim(),
-                    option_c.trim(),
-                    option_d.trim(),
-                    correct_answer.toUpperCase(),
-                    marks || 5
-                ]
-            );
-
-            await connection.commit();
-
-            res.status(201).json({
-                success: true,
-                message: "Question added successfully.",
-                question_number: questionNumber
-            });
-
-        } catch (error) {
+        if (!roundRows.length) {
             await connection.rollback();
-            throw error;
-
-        } finally {
-            connection.release();
+            return res.status(404).json({
+                success: false,
+                message: "Selected round does not exist."
+            });
         }
+
+        const totalQuestions = Number(roundRows[0].total_questions);
+
+        if (!Number.isInteger(totalQuestions) || totalQuestions < 1) {
+            throw new Error("The selected round has an invalid question limit.");
+        }
+
+        const [numberRows] = await connection.query(
+            `SELECT COALESCE(MAX(question_number), 0) + 1 AS next_number
+             FROM questions
+             WHERE round_id = ?`,
+            [roundId]
+        );
+
+        const questionNumber = Number(numberRows[0].next_number);
+
+        if (questionNumber > totalQuestions) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: "The selected round already has its maximum number of questions."
+            });
+        }
+
+        if (
+            await findDuplicateQuestion(
+                connection,
+                "questions",
+                questionText,
+                roundId
+            )
+        ) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: "A question with the same text already exists in this round."
+            });
+        }
+
+        await connection.query(
+            `INSERT INTO questions
+            (
+                round_id,
+                question_number,
+                question_text,
+                option_a,
+                option_b,
+                option_c,
+                option_d,
+                correct_answer,
+                marks
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                roundId,
+                questionNumber,
+                questionText,
+                "",
+                "",
+                "",
+                "",
+                correctAnswer,
+                5
+            ]
+        );
+
+        await connection.commit();
+
+        res.status(201).json({
+            success: true,
+            message: "Question added successfully.",
+            question_number: questionNumber
+        });
 
     } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Add Question Rollback Error:", rollbackError);
+            }
+        }
+
         console.error("Add Question Error:", error);
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to add question."
         });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
@@ -271,12 +333,14 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
     let connection;
 
     try {
-        const { round_id, questions } = req.body;
+        const body = req.body || {};
+        const roundId = Number(body.round_id);
+        const questions = body.questions;
 
-        if (!round_id) {
+        if (!isPositiveInteger(roundId)) {
             return res.status(400).json({
                 success: false,
-                message: "Round ID is required."
+                message: "A valid round ID is required."
             });
         }
 
@@ -287,17 +351,18 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
             });
         }
 
-        if (questions.length !== 20) {
-            return res.status(400).json({
-                success: false,
-                message: "Please submit exactly 20 questions."
-            });
-        }
+        const normalizedQuestions = [];
+        const questionTexts = new Set();
 
-        // Validate all questions before database insertion.
         for (let i = 0; i < questions.length; i++) {
+            const item = questions[i] || {};
+            const question = {
+                question_text: String(item.question_text || "").trim(),
+                correct_answer: normalizeCorrectAnswer(item.correct_answer),
+                marks: item.marks
+            };
 
-            const error = validateQuestion(questions[i]);
+            const error = validateQuestion(question);
 
             if (error) {
                 return res.status(400).json({
@@ -305,16 +370,27 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
                     message: `Question ${i + 1}: ${error}`
                 });
             }
+
+            const questionKey = question.question_text.toLowerCase();
+
+            if (questionTexts.has(questionKey)) {
+                return res.status(409).json({
+                    success: false,
+                    message: `Question ${i + 1}: duplicate question text in this batch.`
+                });
+            }
+
+            questionTexts.add(questionKey);
+            normalizedQuestions.push(question);
         }
 
         connection = await db.getConnection();
 
         await connection.beginTransaction();
 
-        // Confirm round exists.
         const [rounds] = await connection.query(
-            "SELECT id FROM rounds WHERE id = ? FOR UPDATE",
-            [round_id]
+            "SELECT total_questions FROM rounds WHERE id = ? FOR UPDATE",
+            [roundId]
         );
 
         if (rounds.length === 0) {
@@ -326,18 +402,44 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
             });
         }
 
-        // Find next available question number.
+        const totalQuestions = Number(rounds[0].total_questions);
+
+        if (!Number.isInteger(totalQuestions) || totalQuestions < 1) {
+            throw new Error("The selected round has an invalid question limit.");
+        }
+
         const [numberRows] = await connection.query(
             `SELECT COALESCE(MAX(question_number), 0) + 1 AS next_number
              FROM questions
              WHERE round_id = ?`,
-            [round_id]
+            [roundId]
         );
 
         let questionNumber = Number(numberRows[0].next_number);
 
-        // Insert all 20 questions.
-        for (const question of questions) {
+        if (questionNumber + normalizedQuestions.length - 1 > totalQuestions) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: "The questions exceed the selected round's remaining capacity."
+            });
+        }
+
+        for (const question of normalizedQuestions) {
+            if (
+                await findDuplicateQuestion(
+                    connection,
+                    "questions",
+                    question.question_text,
+                    roundId
+                )
+            ) {
+                await connection.rollback();
+                return res.status(409).json({
+                    success: false,
+                    message: "A question with the same text already exists in this round."
+                });
+            }
 
             await connection.query(
                 `INSERT INTO questions
@@ -354,15 +456,15 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
-                    round_id,
+                    roundId,
                     questionNumber,
-                    question.question_text.trim(),
-                    question.option_a.trim(),
-                    question.option_b.trim(),
-                    question.option_c.trim(),
-                    question.option_d.trim(),
-                    question.correct_answer.trim().toUpperCase(),
-                    question.marks || 5
+                    question.question_text,
+                    "",
+                    "",
+                    "",
+                    "",
+                    question.correct_answer,
+                    5
                 ]
             );
 
@@ -373,23 +475,26 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
 
         res.status(201).json({
             success: true,
-            message: "All 20 questions saved successfully!",
-            added: 20,
+            message: "Questions saved successfully.",
+            added: normalizedQuestions.length,
             total: questionNumber - 1
         });
 
     } catch (error) {
 
         if (connection) {
-            await connection.rollback();
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Bulk Question Rollback Error:", rollbackError);
+            }
         }
 
         console.error("Bulk Question Error:", error);
 
         res.status(500).json({
             success: false,
-            message: "Unable to save questions.",
-            error: error.message
+            message: "Unable to save questions."
         });
 
     } finally {
@@ -404,58 +509,133 @@ router.post("/questions/bulk", adminAuth, async (req, res) => {
 // UPDATE QUESTION
 // ==========================================
 router.put("/questions/:id", adminAuth, async (req, res) => {
+    let connection;
 
     try {
-        const {
-            round_id,
-            question_text,
-            option_a,
-            option_b,
-            option_c,
-            option_d,
-            correct_answer,
-            marks
-        } = req.body;
+        const body = req.body || {};
+        const questionId = Number(req.params.id);
+        const roundId = Number(body.round_id);
+        const questionText = String(body.question_text || "").trim();
+        const correctAnswer = normalizeCorrectAnswer(body.correct_answer);
+        const error = validateQuestion({
+            question_text: questionText,
+            correct_answer: correctAnswer,
+            marks: body.marks
+        });
 
-        const error = validateQuestion(req.body);
-
-        if (!round_id || error) {
+        if (!isPositiveInteger(questionId)) {
             return res.status(400).json({
                 success: false,
-                message: error || "Round ID is required."
+                message: "Invalid question ID."
             });
         }
 
-        const [result] = await db.query(
-            `UPDATE questions SET
-                round_id = ?,
-                question_text = ?,
-                option_a = ?,
-                option_b = ?,
-                option_c = ?,
-                option_d = ?,
-                correct_answer = ?,
-                marks = ?
-             WHERE id = ?`,
-            [
-                round_id,
-                question_text.trim(),
-                option_a.trim(),
-                option_b.trim(),
-                option_c.trim(),
-                option_d.trim(),
-                correct_answer.toUpperCase(),
-                marks || 5,
-                req.params.id
-            ]
+        if (!isPositiveInteger(roundId) || error) {
+            return res.status(400).json({
+                success: false,
+                message: error || "A valid round ID is required."
+            });
+        }
+
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        const [existingRows] = await connection.query(
+            `SELECT id, round_id, question_number
+             FROM questions
+             WHERE id = ?
+             FOR UPDATE`,
+            [questionId]
         );
 
-        if (result.affectedRows === 0) {
+        if (!existingRows.length) {
+            await connection.rollback();
             return res.status(404).json({
                 success: false,
                 message: "Question not found."
             });
         }
+
+        const existingQuestion = existingRows[0];
+        let questionNumber = Number(existingQuestion.question_number);
+
+        if (Number(existingQuestion.round_id) !== roundId) {
+            const [scoreRows] = await connection.query(
+                "SELECT question_id FROM team_question_scores WHERE question_id = ?",
+                [questionId]
+            );
+
+            if (scoreRows.length) {
+                await connection.rollback();
+                return res.status(409).json({
+                    success: false,
+                    message: "A question that has been scored cannot be moved to another round."
+                });
+            }
+
+            const [roundRows] = await connection.query(
+                "SELECT total_questions FROM rounds WHERE id = ? FOR UPDATE",
+                [roundId]
+            );
+
+            if (!roundRows.length) {
+                await connection.rollback();
+                return res.status(404).json({
+                    success: false,
+                    message: "Selected round does not exist."
+                });
+            }
+
+            const [numberRows] = await connection.query(
+                `SELECT COALESCE(MAX(question_number), 0) + 1 AS next_number
+                 FROM questions
+                 WHERE round_id = ?`,
+                [roundId]
+            );
+
+            questionNumber = Number(numberRows[0].next_number);
+
+            if (questionNumber > Number(roundRows[0].total_questions)) {
+                await connection.rollback();
+                return res.status(409).json({
+                    success: false,
+                    message: "The selected round already has its maximum number of questions."
+                });
+            }
+        }
+
+        if (
+            await findDuplicateQuestion(
+                connection,
+                "questions",
+                questionText,
+                roundId,
+                questionId
+            )
+        ) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: "A question with the same text already exists in this round."
+            });
+        }
+
+        await connection.query(
+            `UPDATE questions SET
+                round_id = ?,
+                question_number = ?,
+                question_text = ?,
+                option_a = '',
+                option_b = '',
+                option_c = '',
+                option_d = '',
+                correct_answer = ?,
+                marks = 5
+             WHERE id = ?`,
+            [roundId, questionNumber, questionText, correctAnswer, questionId]
+        );
+
+        await connection.commit();
 
         res.json({
             success: true,
@@ -463,12 +643,24 @@ router.put("/questions/:id", adminAuth, async (req, res) => {
         });
 
     } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Update Question Rollback Error:", rollbackError);
+            }
+        }
+
         console.error("Update Question Error:", error);
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to update question."
         });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
@@ -476,19 +668,61 @@ router.put("/questions/:id", adminAuth, async (req, res) => {
 // DELETE QUESTION
 // ==========================================
 router.delete("/questions/:id", adminAuth, async (req, res) => {
+    let connection;
 
     try {
-        const [result] = await db.query(
-            "DELETE FROM questions WHERE id = ?",
-            [req.params.id]
+        const questionId = Number(req.params.id);
+
+        if (!isPositiveInteger(questionId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid question ID."
+            });
+        }
+
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        const [questionRows] = await connection.query(
+            "SELECT id FROM questions WHERE id = ? FOR UPDATE",
+            [questionId]
         );
 
-        if (result.affectedRows === 0) {
+        if (!questionRows.length) {
+            await connection.rollback();
             return res.status(404).json({
                 success: false,
                 message: "Question not found."
             });
         }
+
+        const [scoreRows] = await connection.query(
+            `SELECT awarded
+             FROM team_question_scores
+             WHERE question_id = ?
+             FOR UPDATE`,
+            [questionId]
+        );
+
+        if (scoreRows.some(score => Number(score.awarded) === 1)) {
+            await connection.rollback();
+            return res.status(409).json({
+                success: false,
+                message: "A question with an awarded score cannot be deleted."
+            });
+        }
+
+        await connection.query(
+            "DELETE FROM team_question_scores WHERE question_id = ?",
+            [questionId]
+        );
+
+        await connection.query(
+            "DELETE FROM questions WHERE id = ?",
+            [questionId]
+        );
+
+        await connection.commit();
 
         res.json({
             success: true,
@@ -496,19 +730,31 @@ router.delete("/questions/:id", adminAuth, async (req, res) => {
         });
 
     } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Delete Question Rollback Error:", rollbackError);
+            }
+        }
+
         console.error("Delete Question Error:", error);
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to delete question."
         });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
 // ==========================================
 // GET DEMO QUESTIONS
 // ==========================================
-router.get("/demo-questions", async (req, res) => {
+router.get("/demo-questions", adminAuth, async (req, res) => {
 
     try {
         const [rows] = await db.query(
@@ -526,7 +772,7 @@ router.get("/demo-questions", async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to load demo questions."
         });
     }
 });
@@ -537,21 +783,31 @@ router.get("/demo-questions", async (req, res) => {
 router.post("/demo-questions", adminAuth, async (req, res) => {
 
     try {
-        const {
-            question_text,
-            option_a,
-            option_b,
-            option_c,
-            option_d,
-            correct_answer
-        } = req.body;
-
-        const error = validateQuestion(req.body);
+        const body = req.body || {};
+        const questionText = String(body.question_text || "").trim();
+        const correctAnswer = normalizeCorrectAnswer(body.correct_answer);
+        const error = validateQuestion({
+            question_text: questionText,
+            correct_answer: correctAnswer
+        });
 
         if (error) {
             return res.status(400).json({
                 success: false,
                 message: error
+            });
+        }
+
+        if (
+            await findDuplicateQuestion(
+                db,
+                "demo_questions",
+                questionText
+            )
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: "A demo question with the same text already exists."
             });
         }
 
@@ -567,12 +823,12 @@ router.post("/demo-questions", adminAuth, async (req, res) => {
             )
             VALUES (?, ?, ?, ?, ?, ?)`,
             [
-                question_text.trim(),
-                option_a.trim(),
-                option_b.trim(),
-                option_c.trim(),
-                option_d.trim(),
-                correct_answer.toUpperCase()
+                questionText,
+                "",
+                "",
+                "",
+                "",
+                correctAnswer
             ]
         );
 
@@ -586,7 +842,81 @@ router.post("/demo-questions", adminAuth, async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to add demo question."
+        });
+    }
+});
+
+// ==========================================
+// UPDATE DEMO QUESTION
+// ==========================================
+router.put("/demo-questions/:id", adminAuth, async (req, res) => {
+
+    try {
+        const questionId = Number(req.params.id);
+        const body = req.body || {};
+        const questionText = String(body.question_text || "").trim();
+        const correctAnswer = normalizeCorrectAnswer(body.correct_answer);
+        const error = validateQuestion({
+            question_text: questionText,
+            correct_answer: correctAnswer
+        });
+
+        if (!isPositiveInteger(questionId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid demo question ID."
+            });
+        }
+
+        if (error) {
+            return res.status(400).json({
+                success: false,
+                message: error
+            });
+        }
+
+        if (
+            await findDuplicateQuestion(
+                db,
+                "demo_questions",
+                questionText,
+                null,
+                questionId
+            )
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: "A demo question with the same text already exists."
+            });
+        }
+
+        const [result] = await db.query(
+            `UPDATE demo_questions SET
+                question_text = ?,
+                correct_answer = ?
+             WHERE id = ?`,
+            [questionText, correctAnswer, questionId]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Demo question not found."
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Demo question updated successfully."
+        });
+
+    } catch (error) {
+        console.error("Update Demo Question Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to update demo question."
         });
     }
 });
@@ -597,9 +927,18 @@ router.post("/demo-questions", adminAuth, async (req, res) => {
 router.delete("/demo-questions/:id", adminAuth, async (req, res) => {
 
     try {
+        const questionId = Number(req.params.id);
+
+        if (!isPositiveInteger(questionId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid demo question ID."
+            });
+        }
+
         const [result] = await db.query(
             "DELETE FROM demo_questions WHERE id = ?",
-            [req.params.id]
+            [questionId]
         );
 
         if (result.affectedRows === 0) {
@@ -619,7 +958,7 @@ router.delete("/demo-questions/:id", adminAuth, async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to delete demo question."
         });
     }
 });

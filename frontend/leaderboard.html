@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -193,6 +193,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
@@ -543,15 +544,18 @@
 
 
         // DOWNLOAD ROUND-WISE EXCEL
-        function downloadRoundWise() {
+        async function downloadRoundWise() {
 
             if (typeof XLSX === "undefined") {
-                alert("Excel library could not load. Check your internet connection.");
+                await bbAlert(
+                    "Excel library could not load. Check your internet connection.",
+                    "error"
+                );
                 return;
             }
 
             if (leaderboardTeams.length === 0) {
-                alert("No team data available.");
+                await bbAlert("No team data available.", "warning");
                 return;
             }
 
@@ -590,15 +594,18 @@
 
 
         // DOWNLOAD FINAL RANKINGS EXCEL
-        function downloadFinalRankings() {
+        async function downloadFinalRankings() {
 
             if (typeof XLSX === "undefined") {
-                alert("Excel library could not load. Check your internet connection.");
+                await bbAlert(
+                    "Excel library could not load. Check your internet connection.",
+                    "error"
+                );
                 return;
             }
 
             if (leaderboardTeams.length === 0) {
-                alert("No team data available.");
+                await bbAlert("No team data available.", "warning");
                 return;
             }
 
@@ -650,5 +657,6 @@
 
     </script>
 
+    <script src="popup.js"></script>
 </body>
 </html>

@@ -5,6 +5,19 @@ const bcrypt = require("bcryptjs");
 
 async function createAdmin() {
     try {
+        const username = String(process.env.ADMIN_USERNAME || "").trim();
+        const password = process.env.ADMIN_PASSWORD;
+
+        if (!username || !password) {
+            throw new Error(
+                "Set ADMIN_USERNAME and ADMIN_PASSWORD before creating an admin account."
+            );
+        }
+
+        if (username.length > 100) {
+            throw new Error("ADMIN_USERNAME cannot exceed 100 characters.");
+        }
+
         // Create admins table
         await db.query(`
             CREATE TABLE IF NOT EXISTS admins (
@@ -14,10 +27,6 @@ async function createAdmin() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
-
-        // Admin login credentials
-        const username = "quiz";
-        const password = "quiz@2026";
 
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -29,21 +38,19 @@ async function createAdmin() {
         );
 
         if (existing.length > 0) {
-            console.log("Admin account already exists!");
+            console.log("Admin account already exists.");
         } else {
             await db.query(
                 "INSERT INTO admins (username, password) VALUES (?, ?)",
                 [username, hashedPassword]
             );
 
-            console.log("Admin account created successfully!");
+            console.log("Admin account created successfully.");
         }
-
-        console.log("Username:", username);
-        console.log("Password: quiz@2026");
 
     } catch (error) {
         console.error("Admin Creation Error:", error.message);
+        process.exitCode = 1;
     } finally {
         await db.end();
     }

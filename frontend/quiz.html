@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -120,38 +120,25 @@ main {
     min-height: 65px;
     margin: 18px 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
-.options {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-.option {
-    border: 2px solid var(--border);
+.answer-display {
+    display: none;
+    background: #dcfce7;
+    border: 2px solid var(--green);
     border-radius: 13px;
     padding: 16px;
-    font-size: 20px;
+    margin: 15px 0;
+    color: #14532d;
+    font-size: clamp(18px, 2vw, 27px);
     font-weight: bold;
-    background: #fbf9ff;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
-.option span {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    background: var(--purple);
-    color: white;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    margin-right: 12px;
-}
-
-.option.correct {
-    background: #dcfce7;
-    border-color: var(--green);
+.answer-display.visible {
+    display: block;
 }
 
 .score-title {
@@ -373,23 +360,13 @@ body.quiz-active .question-text {
     overflow-wrap: anywhere;
 }
 
-body.quiz-active .options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(7px, 1vw, 13px);
-}
-
-body.quiz-active .option {
-    min-width: 0;
+body.quiz-active .answer-display {
     padding: clamp(9px, 1.3vw, 17px);
-    font-size: clamp(15px, 1.7vw, 24px);
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-body.quiz-active .option span {
-    width: clamp(27px, 3vw, 38px);
-    height: clamp(27px, 3vw, 38px);
-    margin-right: 7px;
+    margin: 8px 0;
+    font-size: clamp(17px, 2vw, 28px);
+    line-height: 1.3;
+    max-height: 25vh;
+    overflow-y: auto;
 }
 
 body.quiz-active .actions {
@@ -496,8 +473,6 @@ body.quiz-active .bottom {
     }
 
     body.quiz-active .team-buttons { max-height: none; }
-
-    .options { grid-template-columns: 1fr; }
 }
 
 /* SHORT PROJECTOR SCREENS */
@@ -512,11 +487,12 @@ body.quiz-active .bottom {
     }
 
     body.quiz-active .question-text { margin: 5px 0; }
-    body.quiz-active .option { padding: 7px; }
+    body.quiz-active .answer-display { padding: 7px; }
 
     body.quiz-active .team-buttons { max-height: 13vh; }
 }
 </style>
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
@@ -579,15 +555,13 @@ body.quiz-active .bottom {
                     Loading question...
                 </div>
 
-                <div class="options" id="options"></div>
+                <div class="answer-display" id="answerText"></div>
 
                 <div class="actions">
                     <button class="secondary" onclick="showAnswer()">
                         👁 Show Answer
                     </button>
                 </div>
-
-                <div id="answerText" class="message"></div>
 
                 <div id="demoControls" class="actions hidden">
 
@@ -783,12 +757,9 @@ function show(id) {
 
 window.addEventListener("beforeunload", function(event) {
 
-    // Show warning only while the quiz screen is active.
     if (document.body.classList.contains("quiz-active")) {
 
         event.preventDefault();
-
-        // Required for browser confirmation.
         event.returnValue = "";
     }
 
@@ -821,9 +792,32 @@ function escapeHTML(value) {
     }[c]));
 }
 
+/* GET FULL TEXT ANSWER */
+
+function getCorrectAnswer(question) {
+
+    return String(
+        question.correct_answer ??
+        question.answer ??
+        ""
+    ).trim();
+}
+
+function getQuestionId(question) {
+
+    if (!question) return null;
+
+    const id = Number(
+        question.question_id ??
+        question.id
+    );
+
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 /* API SCORE REQUEST */
 
-async function updateDatabaseScore(teamId, change) {
+async function updateDatabaseScore(teamId, change, questionId) {
 
     const response = await fetch(API + "/score", {
         method: "POST",
@@ -831,7 +825,8 @@ async function updateDatabaseScore(teamId, change) {
         body: JSON.stringify({
             team_id: teamId,
             round_number: roundNumber,
-            change: change
+            change: change,
+            question_id: questionId
         })
     });
 
@@ -971,8 +966,7 @@ async function loadRounds() {
             const option = document.createElement("option");
 
             option.value = r.round_id;
-            option.textContent =
-                r.round_name;
+            option.textContent = r.round_name;
 
             select.appendChild(option);
 
@@ -1060,7 +1054,7 @@ async function startQuiz() {
         document.getElementById("roundSelect").value;
 
     if (!competitionId || !roundId) {
-        alert("Please select a competition and round.");
+        await bbAlert("Please select a competition and round.", "warning");
         return;
     }
 
@@ -1069,18 +1063,18 @@ async function startQuiz() {
     );
 
     if (!selectedRound) {
-        alert("Round not found.");
+        await bbAlert("Round not found.", "error");
         return;
     }
 
     roundNumber = Number(selectedRound.round_number);
 
     if (![1, 2, 3].includes(roundNumber)) {
-        alert("Invalid round number.");
+        await bbAlert("Invalid round number.", "error");
         return;
     }
 
-    const confirmed = confirm(
+    const confirmed = await bbConfirm(
         "START A NEW GAME?\n\n" +
         "All previous scores for every team will be reset to 0.\n\n" +
         "This action cannot be undone.\n\n" +
@@ -1101,8 +1095,6 @@ async function startQuiz() {
 
     try {
 
-        /* STEP 1: LOAD QUESTIONS AND TEAMS FIRST */
-
         const [
             loadedQuestions,
             loadedTeams
@@ -1118,8 +1110,6 @@ async function startQuiz() {
         if (!loadedTeams.length) {
             throw new Error("Please register teams first.");
         }
-
-        /* STEP 2: LOAD DEMO QUESTIONS BEFORE RESET */
 
         let loadedDemoQuestions = [];
 
@@ -1139,11 +1129,7 @@ async function startQuiz() {
             }
         }
 
-        /* STEP 3: RESET ALL DATABASE SCORES */
-
         await resetDatabaseScores();
-
-        /* STEP 4: INITIALIZE ALL TEAM SCORES TO ZERO */
 
         actualQuestions = loadedQuestions;
         demoQuestions = loadedDemoQuestions;
@@ -1161,8 +1147,6 @@ async function startQuiz() {
             }
         }));
 
-        /* STEP 5: RESET QUIZ PROGRESS */
-
         history = [];
         questionIndex = 0;
         questionCompleted = false;
@@ -1170,8 +1154,6 @@ async function startQuiz() {
         demoIndex = 0;
 
         localStorage.removeItem("brainBattelQuizState");
-
-        /* STEP 6: SELECT DEMO OR ACTUAL QUESTIONS */
 
         if (roundNumber === 1 && demoQuestions.length > 0) {
 
@@ -1184,8 +1166,6 @@ async function startQuiz() {
             questions = actualQuestions;
         }
 
-        /* STEP 7: START QUIZ */
-
         show("quizScreen");
 
         renderQuestion();
@@ -1195,7 +1175,7 @@ async function startQuiz() {
 
         console.error("Start quiz error:", error);
 
-        alert("Unable to start quiz:\n\n" + error.message);
+        await bbAlert("Unable to start quiz:\n\n" + error.message, "error");
 
         setupMessage.textContent = error.message;
 
@@ -1289,22 +1269,11 @@ function renderQuestion() {
     document.getElementById("questionText").textContent =
         q.question_text || "";
 
-    const options = [
-        ["A", q.option_a],
-        ["B", q.option_b],
-        ["C", q.option_c],
-        ["D", q.option_d]
-    ];
+    const answerElement = document.getElementById("answerText");
 
-    document.getElementById("options").innerHTML =
-        options.map(o => `
-            <div class="option" id="option${o[0]}">
-                <span>${o[0]}</span>
-                ${escapeHTML(o[1])}
-            </div>
-        `).join("");
+    answerElement.textContent = "";
+    answerElement.classList.remove("visible");
 
-    document.getElementById("answerText").textContent = "";
     document.getElementById("message").textContent = "";
 
     questionCompleted = false;
@@ -1338,8 +1307,6 @@ function startActualRound() {
     questionCompleted = false;
     history = [];
 
-    // Scores remain zero from the new-game reset.
-
     teams.forEach(team => {
         team.answered = 0;
     });
@@ -1356,33 +1323,22 @@ function showAnswer() {
 
     if (!q) return;
 
-    const answer = String(q.correct_answer || "")
-        .trim()
-        .toUpperCase();
+    const answer = getCorrectAnswer(q);
 
-    if (!["A", "B", "C", "D"].includes(answer)) {
+    const answerElement = document.getElementById("answerText");
 
-        document.getElementById("answerText").textContent =
+    answerElement.classList.add("visible");
+
+    if (!answer) {
+
+        answerElement.textContent =
             "Correct answer is not configured.";
 
         return;
     }
 
-    document.getElementById("answerText").textContent =
+    answerElement.textContent =
         "Correct Answer: " + answer;
-
-    ["A", "B", "C", "D"].forEach(letter => {
-
-        const option =
-            document.getElementById("option" + letter);
-
-        if (option) {
-            option.classList.toggle(
-                "correct",
-                letter === answer
-            );
-        }
-    });
 }
 
 /* TEAM BUTTONS */
@@ -1427,10 +1383,17 @@ async function awardMarks(index) {
 
     try {
 
-        await updateDatabaseScore(team.id, MARKS);
+        const questionId = getQuestionId(questions[questionIndex]);
+
+        if (!questionId) {
+            throw new Error("The current question has no valid ID.");
+        }
+
+        await updateDatabaseScore(team.id, MARKS, questionId);
 
         history.push({
             questionIndex,
+            questionId,
             teamIndex: index,
             marks: MARKS,
             answered: 1,
@@ -1455,10 +1418,11 @@ async function awardMarks(index) {
 
         console.error("Score saving error:", error);
 
-        alert(
+        await bbAlert(
             "Unable to save marks to MySQL.\n" +
             error.message +
-            "\n\nPlease check your backend server."
+            "\n\nPlease check your backend server.",
+            "error"
         );
 
     } finally {
@@ -1500,7 +1464,7 @@ async function undoScore() {
     const last = history[history.length - 1];
 
     if (!last) {
-        alert("Nothing to undo.");
+        await bbAlert("Nothing to undo.", "warning");
         return;
     }
 
@@ -1513,7 +1477,11 @@ async function undoScore() {
 
             const team = teams[last.teamIndex];
 
-            await updateDatabaseScore(team.id, -last.marks);
+            await updateDatabaseScore(
+                team.id,
+                -last.marks,
+                last.questionId
+            );
 
             team.score -= last.marks;
             team.totalScore -= last.marks;
@@ -1537,8 +1505,9 @@ async function undoScore() {
 
         console.error("Undo error:", error);
 
-        alert(
-            "Unable to undo the saved score.\n" + error.message
+        await bbAlert(
+            "Unable to undo the saved score.\n" + error.message,
+            "error"
         );
 
     } finally {
@@ -1550,14 +1519,15 @@ async function undoScore() {
 
 /* NEXT QUESTION */
 
-function nextQuestion() {
+async function nextQuestion() {
 
     if (demoMode || savingScore) return;
 
     if (!questionCompleted) {
 
-        alert(
-            "First select the team that answered correctly, or click No One Answered."
+        await bbAlert(
+            "First select the team that answered correctly, or click No One Answered.",
+            "warning"
         );
 
         return;
@@ -1581,28 +1551,41 @@ function updateScoreboard() {
     const tbody = document.getElementById("scoreboard");
 
     const sorted = [...teams].sort(
-        (a, b) => b.score - a.score
+        (a, b) =>
+            b.score - a.score ||
+            String(a.name).localeCompare(String(b.name))
     );
 
-    tbody.innerHTML = sorted.map((team, index) => `
-        <tr>
-            <td>${index + 1}</td>
-            <td>${escapeHTML(team.name)}</td>
-            <td>${team.answered}</td>
-            <td>${team.score}</td>
-        </tr>
-    `).join("");
+    let previousScore = null;
+    let currentRank = 0;
+
+    tbody.innerHTML = sorted.map((team, index) => {
+        if (index === 0 || team.score !== previousScore) {
+            currentRank = index + 1;
+        }
+
+        previousScore = team.score;
+
+        return `
+            <tr>
+                <td>${currentRank}</td>
+                <td>${escapeHTML(team.name)}</td>
+                <td>${team.answered}</td>
+                <td>${team.score}</td>
+            </tr>
+        `;
+    }).join("");
 
     renderTeamButtons();
 }
 
 /* RENAME TEAMS */
 
-function renameTeams() {
+async function renameTeams() {
 
-    teams.forEach(team => {
+    for (const team of teams) {
 
-        const name = prompt(
+        const name = await bbPrompt(
             "Enter team name:",
             team.name
         );
@@ -1610,7 +1593,7 @@ function renameTeams() {
         if (name !== null && name.trim()) {
             team.name = name.trim();
         }
-    });
+    }
 
     saveState();
     updateScoreboard();
@@ -1623,7 +1606,9 @@ function finishRound() {
     show("resultScreen");
 
     const sorted = [...teams].sort(
-        (a, b) => b.score - a.score
+        (a, b) =>
+            b.score - a.score ||
+            String(a.name).localeCompare(String(b.name))
     );
 
     document.getElementById("resultTitle").textContent =
@@ -1642,15 +1627,24 @@ function finishRound() {
             </thead>
 
             <tbody>
-                ${sorted.map((t, i) => `
-                    <tr>
-                        <td>${i + 1}</td>
-                        <td>${escapeHTML(t.name)}</td>
-                        <td>${t.answered}</td>
-                        <td>${t.score}</td>
-                        <td>${t.totalScore}</td>
-                    </tr>
-                `).join("")}
+                ${sorted.map((t, i) => {
+                    const previous = sorted[i - 1];
+                    const rank = previous && previous.score === t.score
+                        ? previous.rank
+                        : i + 1;
+
+                    t.rank = rank;
+
+                    return `
+                        <tr>
+                            <td>${rank}</td>
+                            <td>${escapeHTML(t.name)}</td>
+                            <td>${t.answered}</td>
+                            <td>${t.score}</td>
+                            <td>${t.totalScore}</td>
+                        </tr>
+                    `;
+                }).join("")}
             </tbody>
         </table>
     `;
@@ -1658,7 +1652,7 @@ function finishRound() {
 
 /* CONTINUE TO NEXT ROUND */
 
-function continueRound() {
+async function continueRound() {
 
     if (roundNumber >= 3) {
         showFinalResults();
@@ -1669,7 +1663,7 @@ function continueRound() {
         (a, b) => b.score - a.score
     );
 
-    const qualified = prompt(
+    const qualified = await bbPrompt(
         "How many teams should qualify for the next round?",
         "3"
     );
@@ -1696,7 +1690,7 @@ function continueRound() {
     );
 
     if (!nextRound) {
-        alert("Next round is not available.");
+        await bbAlert("Next round is not available.", "error");
         return;
     }
 
@@ -1706,9 +1700,6 @@ function continueRound() {
     questionIndex = 0;
     history = [];
     questionCompleted = false;
-
-    // Previous round scores are preserved.
-    // Only the next round's score is loaded.
 
     loadNextRoundQuestions();
 }
@@ -1728,7 +1719,7 @@ async function loadNextRoundQuestions() {
         ]);
 
         if (!loadedQuestions.length) {
-            alert("No questions found for this round.");
+            await bbAlert("No questions found for this round.", "warning");
             return;
         }
 
@@ -1779,9 +1770,10 @@ async function loadNextRoundQuestions() {
 
         console.error(error);
 
-        alert(
+        await bbAlert(
             "Unable to load next round questions: " +
-            error.message
+            error.message,
+            "error"
         );
     }
 }
@@ -1791,12 +1783,15 @@ async function loadNextRoundQuestions() {
 function showFinalResults() {
 
     const sorted = [...teams].sort(
-        (a, b) => b.totalScore - a.totalScore
+        (a, b) =>
+            b.totalScore - a.totalScore ||
+            String(a.name).localeCompare(String(b.name))
     );
 
     show("finalScreen");
 
-    const medals = ["🥇", "🥈", "🥉"];
+    let previousScore = null;
+    let currentRank = 0;
 
     document.getElementById("finalResults").innerHTML = `
         <table>
@@ -1811,16 +1806,31 @@ function showFinalResults() {
                 </tr>
             </thead>
             <tbody>
-                ${sorted.map((t, i) => `
-                    <tr>
-                        <td>${medals[i] || "🏅"} ${i + 1}</td>
-                        <td>${escapeHTML(t.name)}</td>
-                        <td>${t.roundScores[1]}</td>
-                        <td>${t.roundScores[2]}</td>
-                        <td>${t.roundScores[3]}</td>
-                        <td>${t.totalScore}</td>
-                    </tr>
-                `).join("")}
+                ${sorted.map((t, i) => {
+                    if (i === 0 || t.totalScore !== previousScore) {
+                        currentRank = i + 1;
+                    }
+
+                    previousScore = t.totalScore;
+                    const medal = currentRank === 1
+                        ? "🥇"
+                        : currentRank === 2
+                            ? "🥈"
+                            : currentRank === 3
+                                ? "🥉"
+                                : "🏅";
+
+                    return `
+                        <tr>
+                            <td>${t.totalScore > 0 ? `${medal} ${currentRank}` : "—"}</td>
+                            <td>${escapeHTML(t.name)}</td>
+                            <td>${t.roundScores[1]}</td>
+                            <td>${t.roundScores[2]}</td>
+                            <td>${t.roundScores[3]}</td>
+                            <td>${t.totalScore}</td>
+                        </tr>
+                    `;
+                }).join("")}
             </tbody>
         </table>
     `;
@@ -1829,6 +1839,14 @@ function showFinalResults() {
 /* DOWNLOAD RESULTS */
 
 function downloadResults() {
+
+    const sorted = [...teams].sort(
+        (a, b) =>
+            b.score - a.score ||
+            String(a.name).localeCompare(String(b.name))
+    );
+    let previousScore = null;
+    let currentRank = 0;
 
     const rows = [
         [
@@ -1839,15 +1857,21 @@ function downloadResults() {
             "Total Marks"
         ],
 
-        ...[...teams]
-            .sort((a, b) => b.score - a.score)
-            .map((t, i) => [
-                i + 1,
+        ...sorted.map((t, i) => {
+            if (i === 0 || t.score !== previousScore) {
+                currentRank = i + 1;
+            }
+
+            previousScore = t.score;
+
+            return [
+                currentRank,
                 t.name,
                 t.answered,
                 t.score,
                 t.totalScore
-            ])
+            ];
+        })
     ];
 
     const csv = rows.map(row =>
@@ -1891,9 +1915,9 @@ function saveState() {
 
 /* CHANGE ROUND */
 
-function changeRound() {
+async function changeRound() {
 
-    if (confirm("Return to round selection?")) {
+    if (await bbConfirm("Return to round selection?")) {
         show("setupScreen");
     }
 }
@@ -1912,7 +1936,7 @@ async function toggleFullscreen() {
 
     } catch(error) {
 
-        alert("Full screen is not available in this browser.");
+        await bbAlert("Full screen is not available in this browser.", "warning");
     }
 }
 
@@ -1922,5 +1946,6 @@ loadCompetitions();
 
 </script>
 
+    <script src="popup.js"></script>
 </body>
 </html>

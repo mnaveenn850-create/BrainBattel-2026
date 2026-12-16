@@ -44,6 +44,13 @@ CREATE TABLE teams (
     FOREIGN KEY (competition_id) REFERENCES competitions(id)
 );
 
+-- Runtime team registration records used by the API
+CREATE TABLE team_registrations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    team_name VARCHAR(100) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Team members
 CREATE TABLE team_members (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -68,6 +75,36 @@ CREATE TABLE questions (
     FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE
 );
 
+-- Runtime round score totals used by the API
+CREATE TABLE team_round_scores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    team_id INT NOT NULL,
+    round_number TINYINT UNSIGNED NOT NULL,
+    score INT NOT NULL DEFAULT 0,
+    UNIQUE KEY uq_team_round_score (team_id, round_number)
+);
+
+-- Per-question score state prevents repeated awards from increasing totals
+CREATE TABLE team_question_scores (
+    question_id INT NOT NULL PRIMARY KEY,
+    team_id INT NOT NULL,
+    round_number TINYINT UNSIGNED NOT NULL,
+    marks INT NOT NULL DEFAULT 5,
+    awarded TINYINT(1) NOT NULL DEFAULT 1,
+    KEY idx_team_question_scores_team_round (team_id, round_number)
+);
+
+-- Free-response practice questions
+CREATE TABLE demo_questions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    question_text TEXT NOT NULL,
+    option_a TEXT,
+    option_b TEXT,
+    option_c TEXT,
+    option_d TEXT,
+    correct_answer TEXT NOT NULL
+);
+
 -- Score history
 CREATE TABLE score_records (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -90,6 +127,6 @@ VALUES ('BRAIN BATTEL 2026', 'Department of Computer Application', 'upcoming');
 INSERT INTO rounds
 (competition_id, round_number, round_name, difficulty, total_questions, status)
 VALUES
-(1, 1, 'Round 1', 'Easy', 20, 'active'),
-(1, 2, 'Round 2', 'Medium', 15, 'locked'),
-(1, 3, 'Round 3', 'Hard', 10, 'locked');
+(1, 1, 'Preliminary Round', 'Easy', 20, 'active'),
+(1, 2, 'Technical Round', 'Medium', 15, 'locked'),
+(1, 3, 'Final Round', 'Hard', 10, 'locked');

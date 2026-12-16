@@ -1,12 +1,13 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
+const adminAuth = require("../middleware/authMiddleware");
 
 // ==========================================
 // RESET ALL SCORES FOR A NEW GAME
 // ==========================================
 
-router.post("/reset-scores", async (req, res) => {
+router.post("/reset-scores", adminAuth, async (req, res) => {
 
     let connection;
 
@@ -15,6 +16,14 @@ router.post("/reset-scores", async (req, res) => {
         connection = await db.getConnection();
 
         await connection.beginTransaction();
+
+        await connection.query(
+            "SELECT id FROM team_registrations FOR UPDATE"
+        );
+
+        await connection.query(
+            "DELETE FROM team_question_scores"
+        );
 
         await connection.query(
             "DELETE FROM team_round_scores"
@@ -30,7 +39,11 @@ router.post("/reset-scores", async (req, res) => {
     } catch (error) {
 
         if (connection) {
-            await connection.rollback();
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Reset Scores Rollback Error:", rollbackError);
+            }
         }
 
         console.error("Reset Scores Error:", error);
@@ -128,7 +141,7 @@ router.get("/leaderboard", async (req, res) => {
 // SAVE OR UPDATE TEAM ROUND SCORE
 // ==========================================
 
-router.post("/score", async (req, res) => {
+router.post("/score", adminAuth, async (req, res) => {
 
     let connection;
 
@@ -137,6 +150,7 @@ router.post("/score", async (req, res) => {
         const teamId = Number(req.body.team_id);
         const roundNumber = Number(req.body.round_number);
         const change = Number(req.body.change);
+        const questionId = Number(req.body.question_id);
 
         if (!Number.isInteger(teamId) || teamId <= 0) {
 
@@ -154,6 +168,13 @@ router.post("/score", async (req, res) => {
             });
         }
 
+        if (!Number.isInteger(questionId) || questionId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid question ID."
+            });
+        }
+
         if (![5, -5].includes(change)) {
 
             return res.status(400).json({
@@ -167,7 +188,7 @@ router.post("/score", async (req, res) => {
         await connection.beginTransaction();
 
         const [teamRows] = await connection.query(
-            "SELECT id FROM team_registrations WHERE id = ?",
+            "SELECT id FROM team_registrations WHERE id = ? FOR UPDATE",
             [teamId]
         );
 
@@ -181,60 +202,178 @@ router.post("/score", async (req, res) => {
             });
         }
 
+        const [questionRows] = await connection.query(
+            `SELECT q.id
+             FROM questions q
+             INNER JOIN rounds r ON r.id = q.round_id
+             WHERE q.id = ? AND r.round_number = ?
+             FOR UPDATE`,
+            [questionId, roundNumber]
+        );
+
+        if (!questionRows.length) {
+            await connection.rollback();
+
+            return res.status(404).json({
+                success: false,
+                message: "Question not found for the selected round."
+            });
+        }
+
+        const [questionScoreRows] = await connection.query(
+            `SELECT team_id, round_number, marks, awarded
+             FROM team_question_scores
+             WHERE question_id = ?
+             FOR UPDATE`,
+            [questionId]
+        );
+
+        const questionScore = questionScoreRows[0];
+
+        if (
+            questionScore &&
+            (
+                Number(questionScore.round_number) !== roundNumber ||
+                (Number(questionScore.awarded) === 1 &&
+                    Number(questionScore.team_id) !== teamId)
+            )
+        ) {
+            await connection.rollback();
+
+            return res.status(409).json({
+                success: false,
+                message: "This question already has a score for another team."
+            });
+        }
+
         const [scoreRows] = await connection.query(
             `SELECT id, score
              FROM team_round_scores
              WHERE team_id = ? AND round_number = ?
-             ORDER BY id ASC
-             LIMIT 1
              FOR UPDATE`,
             [teamId, roundNumber]
         );
 
-        let newScore = 0;
+        if (scoreRows.length > 1) {
+            throw new Error(
+                "Multiple score rows exist for the same team and round."
+            );
+        }
 
-        if (scoreRows.length > 0) {
+        const existingScore = scoreRows.length
+            ? Number(scoreRows[0].score)
+            : 0;
+        const maxScores = {1: 100, 2: 75, 3: 50};
+        let newScore = existingScore;
 
-            const existingScore = Number(scoreRows[0].score);
+        if (change > 0) {
+            if (questionScore && Number(questionScore.awarded) === 1) {
+                await connection.commit();
 
-            newScore = existingScore + change;
+                return res.json({
+                    success: true,
+                    duplicate: true,
+                    message: "This question has already been scored.",
+                    team_id: teamId,
+                    round_number: roundNumber,
+                    round_score: existingScore
+                });
+            }
 
-            if (newScore < 0) {
+            newScore += change;
 
+            if (newScore > maxScores[roundNumber]) {
                 await connection.rollback();
 
                 return res.status(400).json({
                     success: false,
-                    message: "Cannot undo. No saved marks are available."
+                    message: "The maximum score for this round has been reached."
                 });
             }
+
+            if (questionScore) {
+                await connection.query(
+                    `UPDATE team_question_scores
+                     SET team_id = ?, round_number = ?, marks = 5, awarded = 1
+                     WHERE question_id = ?`,
+                    [teamId, roundNumber, questionId]
+                );
+            } else {
+                await connection.query(
+                    `INSERT INTO team_question_scores
+                     (question_id, team_id, round_number, marks, awarded)
+                     VALUES (?, ?, ?, 5, 1)`,
+                    [questionId, teamId, roundNumber]
+                );
+            }
+
+            if (scoreRows.length) {
+                await connection.query(
+                    `UPDATE team_round_scores
+                     SET score = ?
+                     WHERE id = ?`,
+                    [newScore, scoreRows[0].id]
+                );
+            } else {
+                await connection.query(
+                    `INSERT INTO team_round_scores
+                     (team_id, round_number, score)
+                     VALUES (?, ?, ?)`,
+                    [teamId, roundNumber, newScore]
+                );
+            }
+        } else {
+            if (!questionScore) {
+                await connection.rollback();
+
+                return res.status(400).json({
+                    success: false,
+                    message: "No saved score exists to undo for this question."
+                });
+            }
+
+            if (Number(questionScore.team_id) !== teamId) {
+                await connection.rollback();
+
+                return res.status(409).json({
+                    success: false,
+                    message: "This question was scored for another team."
+                });
+            }
+
+            if (Number(questionScore.awarded) === 0) {
+                await connection.commit();
+
+                return res.json({
+                    success: true,
+                    duplicate: true,
+                    message: "This question score was already undone.",
+                    team_id: teamId,
+                    round_number: roundNumber,
+                    round_score: existingScore
+                });
+            }
+
+            if (existingScore < Number(questionScore.marks)) {
+                throw new Error(
+                    "Saved team score is lower than the question score being undone."
+                );
+            }
+
+            newScore = existingScore - Number(questionScore.marks);
+
+            await connection.query(
+                `UPDATE team_question_scores
+                 SET awarded = 0
+                 WHERE question_id = ?`,
+                [questionId]
+            );
 
             await connection.query(
                 `UPDATE team_round_scores
                  SET score = ?
                  WHERE id = ?`,
                 [newScore, scoreRows[0].id]
-            );
-
-        } else {
-
-            if (change < 0) {
-
-                await connection.rollback();
-
-                return res.status(400).json({
-                    success: false,
-                    message: "No saved score exists to undo."
-                });
-            }
-
-            newScore = change;
-
-            await connection.query(
-                `INSERT INTO team_round_scores
-                 (team_id, round_number, score)
-                 VALUES (?, ?, ?)`,
-                [teamId, roundNumber, newScore]
             );
         }
 
@@ -251,15 +390,25 @@ router.post("/score", async (req, res) => {
     } catch (error) {
 
         if (connection) {
-            await connection.rollback();
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error("Save Score Rollback Error:", rollbackError);
+            }
+        }
+
+        if (error.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({
+                success: false,
+                message: "This question has already been scored."
+            });
         }
 
         console.error("Save Score Error:", error);
 
         res.status(500).json({
             success: false,
-            message: "Unable to save score.",
-            error: error.message
+            message: "Unable to save score."
         });
 
     } finally {

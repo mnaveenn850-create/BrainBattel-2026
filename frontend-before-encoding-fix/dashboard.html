@@ -1,0 +1,123 @@
+﻿// EDIT TEAM
+
+async function editTeam(teamId) {
+
+    const team = allTeams.find(
+        item => Number(item.id) === Number(teamId)
+    );
+
+    if (!team) {
+        await bbAlert("Team not found.", "error");
+        return;
+    }
+
+    const newName = await bbPrompt(
+        "Enter the new team name:",
+        team.team_name
+    );
+
+    if (newName === false) {
+        return;
+    }
+
+    const cleanName = newName.trim();
+
+    if (!cleanName) {
+        await bbAlert("Team name cannot be empty.", "warning");
+        return;
+    }
+
+    if (cleanName.length > 100) {
+        await bbAlert("Team name cannot exceed 100 characters.", "warning");
+        return;
+    }
+
+    if (cleanName === team.team_name) {
+        await bbAlert("No changes were made.", "info");
+        return;
+    }
+
+    try {
+
+        const data = await apiRequest(
+            `${API_URL}/teams/${teamId}`,
+            {
+                method: "PUT",
+                body: JSON.stringify({
+                    team_name: cleanName
+                })
+            }
+        );
+
+        await bbAlert(
+            data.message || "Team updated successfully!",
+            "success"
+        );
+
+        await loadTeams();
+
+    } catch (error) {
+
+        console.error("Edit Team Error:", error);
+
+        await bbAlert(
+            error.message || "Unable to update team.",
+            "error"
+        );
+
+    }
+
+}
+
+
+// DELETE TEAM
+
+async function deleteTeam(teamId) {
+
+    const team = allTeams.find(
+        item => Number(item.id) === Number(teamId)
+    );
+
+    if (!team) {
+        await bbAlert("Team not found.", "error");
+        return;
+    }
+
+    const confirmation = await bbConfirm(
+        `Are you sure you want to delete "${team.team_name}"?\n\n` +
+        "This action will also delete this team's saved round scores.\n\n" +
+        "This action cannot be undone."
+    );
+
+    if (!confirmation) {
+        return;
+    }
+
+    try {
+
+        const data = await apiRequest(
+            `${API_URL}/teams/${teamId}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        await bbAlert(
+            data.message || "Team deleted successfully!",
+            "success"
+        );
+
+        await loadTeams();
+
+    } catch (error) {
+
+        console.error("Delete Team Error:", error);
+
+        await bbAlert(
+            error.message || "Unable to delete team.",
+            "error"
+        );
+
+    }
+
+}

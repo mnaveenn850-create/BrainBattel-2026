@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -145,6 +145,7 @@ body {
     .main {margin-left:0;padding:17px}
 }
 </style>
+    <link rel="stylesheet" href="popup.css">
 </head>
 
 <body>
@@ -200,24 +201,24 @@ body {
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <div class="panel winner">
-                <div class="medal">🥈</div>
-                <h3>SECOND PLACE</h3>
+                <div class="medal" id="secondPlaceMedal">🥈</div>
+                <h3 id="secondPlaceLabel">SECOND PLACE</h3>
                 <div class="team" id="secondTeam">—</div>
                 <div class="score" id="secondScore">0 Points</div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="panel winner" style="border-color:#e9b83e">
-                <div class="medal">🥇</div>
-                <h3>FIRST PLACE</h3>
+                <div class="medal" id="firstPlaceMedal">🥇</div>
+                <h3 id="firstPlaceLabel">FIRST PLACE</h3>
                 <div class="team" id="firstTeam">—</div>
                 <div class="score" id="firstScore">0 Points</div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="panel winner">
-                <div class="medal">🥉</div>
-                <h3>THIRD PLACE</h3>
+                <div class="medal" id="thirdPlaceMedal">🥉</div>
+                <h3 id="thirdPlaceLabel">THIRD PLACE</h3>
                 <div class="team" id="thirdTeam">—</div>
                 <div class="score" id="thirdScore">0 Points</div>
             </div>
@@ -286,6 +287,23 @@ async function loadResults() {
             a.team_name.localeCompare(b.team_name)
         );
 
+        let previousScore = null;
+        let currentRank = 0;
+
+        allTeams.forEach((team, index) => {
+            if (team.total_score <= 0) {
+                team.rank = null;
+                return;
+            }
+
+            if (team.total_score !== previousScore) {
+                currentRank = index + 1;
+            }
+
+            team.rank = currentRank;
+            previousScore = team.total_score;
+        });
+
         updateStats();
         updateWinners();
         renderTable();
@@ -317,28 +335,60 @@ function updateStats() {
 }
 
 function updateWinners() {
+    const scoredTeams = allTeams.filter(team => team.total_score > 0);
     const positions = [
-        ["secondTeam", "secondScore", 1],
-        ["firstTeam", "firstScore", 0],
-        ["thirdTeam", "thirdScore", 2]
+        ["secondTeam", "secondScore", "secondPlaceLabel", "secondPlaceMedal", 1],
+        ["firstTeam", "firstScore", "firstPlaceLabel", "firstPlaceMedal", 0],
+        ["thirdTeam", "thirdScore", "thirdPlaceLabel", "thirdPlaceMedal", 2]
     ];
 
-    positions.forEach(([teamId, scoreId, index]) => {
-        const team = allTeams[index];
+    const firstPlaceTies = scoredTeams.filter(team => team.rank === 1).length;
+
+    positions.forEach(([teamId, scoreId, labelId, medalId, index]) => {
+        const team = scoredTeams[index];
 
         document.getElementById(teamId).textContent =
-            team ? team.team_name : "—";
+            team
+                ? team.team_name
+                : index === 0
+                    ? "Awaiting Scores"
+                    : "—";
 
         document.getElementById(scoreId).textContent =
             team ? `${team.total_score} Points` : "0 Points";
+
+        document.getElementById(labelId).textContent = team
+            ? team.rank === 1 && firstPlaceTies > 1
+                ? "TIED FOR 1ST PLACE"
+                : getPositionLabel(team.rank)
+            : index === 0
+                ? "AWAITING SCORES"
+                : "—";
+
+        document.getElementById(medalId).textContent = team
+            ? ({1: "🥇", 2: "🥈", 3: "🥉"}[team.rank] || "🏅")
+            : "—";
     });
 }
 
+function getPositionLabel(rank) {
+    if (!rank) return "NOT SCORED";
+    const lastTwoDigits = rank % 100;
+    const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13
+        ? "th"
+        : ({1: "st", 2: "nd", 3: "rd"}[rank % 10] || "th");
+
+    return `${rank}${suffix} PLACE`;
+}
+
 function getPosition(rank) {
-    if (rank === 1) return "🥇 1st Place";
-    if (rank === 2) return "🥈 2nd Place";
-    if (rank === 3) return "🥉 3rd Place";
-    return `${rank}th Place`;
+    const position = getPositionLabel(rank);
+
+    if (rank === 1) return `🥇 ${position}`;
+    if (rank === 2) return `🥈 ${position}`;
+    if (rank === 3) return `🥉 ${position}`;
+
+    return position;
 }
 
 function renderTable() {
@@ -356,11 +406,11 @@ function renderTable() {
     }
 
     body.innerHTML = filtered.map(team => {
-        const rank = allTeams.indexOf(team) + 1;
+        const rank = team.rank;
 
         return `
         <tr>
-            <td class="rank">${rank}</td>
+            <td class="rank">${rank || "—"}</td>
             <td>${escapeHTML(team.team_name)}</td>
             <td>${team.round1_score}</td>
             <td>${team.round2_score}</td>
@@ -371,22 +421,22 @@ function renderTable() {
     }).join("");
 }
 
-function exportCSV() {
+async function exportCSV() {
     if (!allTeams.length) {
-        alert("No results available to export.");
+        await bbAlert("No results available to export.", "warning");
         return;
     }
 
     const rows = [
         ["Rank", "Team Name", "Round 1", "Round 2", "Round 3", "Total Score", "Position"],
-        ...allTeams.map((team, index) => [
-            index + 1,
+        ...allTeams.map(team => [
+            team.rank || "—",
             team.team_name,
             team.round1_score,
             team.round2_score,
             team.round3_score,
             team.total_score,
-            getPosition(index + 1)
+            getPosition(team.rank)
         ])
     ];
 
@@ -424,5 +474,6 @@ loadResults();
 setInterval(loadResults, 10000);
 </script>
 
+    <script src="popup.js"></script>
 </body>
 </html>

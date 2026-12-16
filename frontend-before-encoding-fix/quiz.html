@@ -1,0 +1,1869 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRAIN BATTEL | Quiz Display</title>
+
+<style>
+:root {
+    --bg: #f4f0fb;
+    --card: #ffffff;
+    --purple: #7625d9;
+    --dark: #251344;
+    --gold: #ffc928;
+    --border: #e4d9f5;
+    --muted: #77718a;
+    --red: #c91e32;
+    --green: #15803d;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    background: var(--bg);
+    color: var(--dark);
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 12px;
+    text-align: center;
+    background: white;
+    border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+    margin: 0;
+    color: var(--purple);
+    font-size: 30px;
+}
+
+header p {
+    margin: 4px;
+    color: var(--muted);
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 2%;
+    flex-wrap: wrap;
+}
+
+.badge {
+    background: var(--purple);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-weight: bold;
+}
+
+main {
+    max-width: 1500px;
+    margin: auto;
+    padding: 10px 2%;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 14px;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+
+.question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.question-header h2 {
+    margin: 0;
+    font-size: 21px;
+}
+
+.progress {
+    height: 9px;
+    background: #e8e0f4;
+    border-radius: 20px;
+    margin: 14px 0;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--purple);
+    transition: width .3s;
+}
+
+.question-text {
+    font-size: clamp(22px, 3vw, 36px);
+    font-weight: bold;
+    min-height: 65px;
+    margin: 18px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.answer-display {
+    display: none;
+    background: #dcfce7;
+    border: 2px solid var(--green);
+    border-radius: 13px;
+    padding: 16px;
+    margin: 15px 0;
+    color: #14532d;
+    font-size: clamp(18px, 2vw, 27px);
+    font-weight: bold;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.answer-display.visible {
+    display: block;
+}
+
+.score-title {
+    background: var(--purple);
+    color: white;
+    padding: 16px;
+    margin: -16px -16px 14px;
+    border-radius: 15px 15px 0 0;
+    text-align: center;
+    font-size: 21px;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px 5px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+th { color: var(--muted); }
+
+td:last-child {
+    font-weight: bold;
+    text-align: right;
+}
+
+.team-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.team-btn {
+    min-width: 175px;
+    background: white;
+    color: var(--dark);
+    border: 2px solid var(--border);
+    padding: 17px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.team-btn:hover {
+    background: #eee5ff;
+    border-color: var(--purple);
+}
+
+.team-btn small {
+    display: block;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 13px;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 17px;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.primary { background: var(--purple); color: white; }
+.danger { background: var(--red); color: white; }
+.secondary { background: white; color: var(--dark); border: 1px solid var(--border); }
+.success { background: var(--green); color: white; }
+
+.bottom {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.message {
+    padding: 10px;
+    color: var(--green);
+    font-weight: bold;
+}
+
+.setup {
+    max-width: 650px;
+    margin: 30px auto;
+}
+
+select, input {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    width: 100%;
+    margin: 7px 0 14px;
+}
+
+.fullscreen {
+    position: fixed;
+    right: 15px;
+    bottom: 15px;
+    z-index: 5;
+}
+
+.hidden { display: none !important; }
+
+/* PROJECTOR DISPLAY */
+
+body.quiz-active {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+body.quiz-active header {
+    height: 68px;
+    padding: 5px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+body.quiz-active header h1 {
+    font-size: clamp(20px, 2vw, 28px);
+}
+
+body.quiz-active header p {
+    margin: 1px;
+    font-size: 12px;
+}
+
+body.quiz-active .topbar {
+    height: 55px;
+    padding: 5px 18px;
+}
+
+body.quiz-active .badge {
+    padding: 8px 17px;
+    font-size: clamp(13px, 1.2vw, 17px);
+}
+
+body.quiz-active main {
+    width: 100%;
+    max-width: none;
+    height: calc(100vh - 123px);
+    height: calc(100dvh - 123px);
+    padding: 7px 14px 9px;
+    overflow: hidden;
+}
+
+body.quiz-active #quizScreen {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.quiz-active .layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 25%);
+    gap: 12px;
+}
+
+body.quiz-active .layout > div:first-child {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 9px;
+}
+
+body.quiz-active .layout > div:first-child > .card,
+body.quiz-active .layout > .card {
+    min-height: 0;
+    margin: 0;
+}
+
+body.quiz-active .layout > div:first-child > .card:first-child {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    padding: clamp(12px, 1.5vw, 22px);
+}
+
+body.quiz-active .question-header h2 {
+    font-size: clamp(17px, 1.8vw, 25px);
+}
+
+body.quiz-active .question-header strong {
+    font-size: clamp(12px, 1.2vw, 17px);
+}
+
+body.quiz-active .progress { margin: 9px 0; }
+
+body.quiz-active .question-text {
+    min-height: 0;
+    margin: clamp(8px, 1.5vh, 18px) 0;
+    font-size: clamp(22px, 3vw, 46px);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+body.quiz-active .answer-display {
+    padding: clamp(9px, 1.3vw, 17px);
+    margin: 8px 0;
+    font-size: clamp(17px, 2vw, 28px);
+    line-height: 1.3;
+    max-height: 25vh;
+    overflow-y: auto;
+}
+
+body.quiz-active .actions {
+    gap: 7px;
+    margin-top: 8px;
+}
+
+body.quiz-active button {
+    padding: 9px 13px;
+    font-size: clamp(12px, 1vw, 15px);
+}
+
+body.quiz-active #scoringCard { padding: 10px 13px; }
+
+body.quiz-active #scoringCard h2 {
+    margin: 0 0 8px;
+    font-size: clamp(16px, 1.5vw, 21px);
+}
+
+body.quiz-active .team-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 7px;
+    max-height: 17vh;
+    overflow-y: auto;
+    padding: 2px;
+}
+
+body.quiz-active .team-btn {
+    min-width: 0;
+    padding: 8px 7px;
+    font-size: clamp(12px, 1vw, 15px);
+}
+
+body.quiz-active .team-btn small {
+    margin-top: 2px;
+    font-size: 11px;
+}
+
+body.quiz-active .message {
+    padding: 4px 7px;
+    margin: 0;
+    font-size: 12px;
+}
+
+body.quiz-active .layout > .card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 12px;
+}
+
+body.quiz-active .score-title {
+    flex: 0 0 auto;
+    margin: -12px -12px 8px;
+    padding: 11px;
+    font-size: clamp(16px, 1.5vw, 21px);
+}
+
+body.quiz-active #scoreRoundTitle {
+    margin: 4px 0 8px;
+    font-size: clamp(14px, 1.3vw, 18px);
+}
+
+body.quiz-active .layout > .card > div[style*="overflow-x"] {
+    flex: 1;
+    overflow: auto;
+}
+
+body.quiz-active th,
+body.quiz-active td {
+    padding: 8px 5px;
+    font-size: clamp(11px, .9vw, 14px);
+}
+
+body.quiz-active .bottom {
+    flex: 0 0 auto;
+    margin: 8px 0 0;
+    padding: 7px 10px;
+}
+
+/* MOBILE */
+
+@media(max-width:850px) {
+    body.quiz-active {
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+    }
+
+    body.quiz-active main {
+        height: auto;
+        overflow: visible;
+    }
+
+    body.quiz-active #quizScreen { height: auto; }
+
+    body.quiz-active .layout {
+        grid-template-columns: 1fr;
+    }
+
+    body.quiz-active .layout > div:first-child {
+        display: block;
+    }
+
+    body.quiz-active .team-buttons { max-height: none; }
+}
+
+/* SHORT PROJECTOR SCREENS */
+
+@media(max-height:650px) and (min-width:851px) {
+    body.quiz-active header { height: 54px; }
+    body.quiz-active .topbar { height: 45px; }
+
+    body.quiz-active main {
+        height: calc(100vh - 99px);
+        height: calc(100dvh - 99px);
+    }
+
+    body.quiz-active .question-text { margin: 5px 0; }
+    body.quiz-active .answer-display { padding: 7px; }
+
+    body.quiz-active .team-buttons { max-height: 13vh; }
+}
+</style>
+    <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+
+<header>
+    <h1>🧠 BRAIN BATTEL</h1>
+    <p id="department">Department of Computer Application</p>
+    <p>Quiz Master Console</p>
+</header>
+
+<div class="topbar">
+    <div class="badge" id="roundBadge">🏆 Preliminary Round</div>
+    <div class="badge" id="questionBadge">Question 1 of 20</div>
+</div>
+
+<main>
+
+<section id="setupScreen" class="card setup">
+
+    <h2>Start Quiz</h2>
+
+    <label>Competition</label>
+
+    <select id="competitionSelect">
+        <option value="">Loading competitions...</option>
+    </select>
+
+    <label>Round</label>
+
+    <select id="roundSelect">
+        <option value="">Select Round</option>
+    </select>
+
+    <button class="primary" onclick="startQuiz()">
+        ▶ PLAY QUIZ
+    </button>
+
+    <p id="setupMessage" class="message"></p>
+
+</section>
+
+<section id="quizScreen" class="hidden">
+
+    <div class="layout">
+
+        <div>
+
+            <div class="card">
+
+                <div class="question-header">
+                    <h2 id="roundTitle">Preliminary Round</h2>
+                    <strong id="questionNumber">Question 1 of 20</strong>
+                </div>
+
+                <div class="progress">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+                <div class="question-text" id="questionText">
+                    Loading question...
+                </div>
+
+                <div class="answer-display" id="answerText"></div>
+
+                <div class="actions">
+                    <button class="secondary" onclick="showAnswer()">
+                        👁 Show Answer
+                    </button>
+                </div>
+
+                <div id="demoControls" class="actions hidden">
+
+                    <button id="nextDemoButton"
+                            class="primary"
+                            onclick="nextDemoQuestion()">
+                        Next Demo Question ▶
+                    </button>
+
+                    <button id="startActualButton"
+                            class="success hidden"
+                            onclick="startActualRound()">
+                        Start Actual Round 🚀
+                    </button>
+
+                </div>
+
+                <div id="demoNotice" class="message hidden">
+                    Practice questions only. No marks will be awarded.
+                </div>
+
+            </div>
+
+            <div class="card" id="scoringCard">
+
+                <h2>Who answered correctly?</h2>
+
+                <div class="team-buttons" id="teamButtons"></div>
+
+                <div class="actions">
+
+                    <button class="danger" onclick="noOneAnswered()">
+                        ❌ No one answered
+                    </button>
+
+                    <button class="secondary" onclick="undoScore()">
+                        ↶ Undo
+                    </button>
+
+                    <button class="primary" onclick="nextQuestion()">
+                        Next Question ▶
+                    </button>
+
+                </div>
+
+                <div id="message" class="message"></div>
+
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <div class="score-title">⭐ TEAM SCORES</div>
+
+            <h3 id="scoreRoundTitle">Round 1 Scoreboard</h3>
+
+            <div style="overflow-x:auto">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Team Name</th>
+                            <th>Answered</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="scoreboard"></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card bottom">
+
+        <button class="secondary" onclick="renameTeams()">
+            ✏ Rename Teams
+        </button>
+
+        <button class="secondary" onclick="changeRound()">
+            Change Round
+        </button>
+
+        <button class="secondary" onclick="toggleFullscreen()">
+            ⛶ Full Screen
+        </button>
+
+    </div>
+
+</section>
+
+<section id="resultScreen" class="hidden">
+
+    <div class="card">
+
+        <h2 id="resultTitle">Round Completed</h2>
+
+        <div id="resultTable"></div>
+
+        <div class="actions">
+
+            <button class="primary" onclick="continueRound()">
+                Continue ▶
+            </button>
+
+            <button class="secondary" onclick="downloadResults()">
+                Download Results
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+<section id="finalScreen" class="hidden">
+
+    <div class="card">
+
+        <h1 style="text-align:center">
+            🏆 BRAIN BATTEL WINNERS 🏆
+        </h1>
+
+        <div id="finalResults"></div>
+
+        <button class="primary" onclick="location.href='index.html'">
+            Back to Home
+        </button>
+
+    </div>
+
+</section>
+
+</main>
+
+<button class="fullscreen primary" onclick="toggleFullscreen()">
+    ⛶
+</button>
+
+<script>
+
+const API = "https://brainbattel-2026.onrender.com/api";
+const MARKS = 5;
+
+const ROUND_INFO = {
+    1: {name:"Preliminary Round", total:20},
+    2: {name:"Technical Round", total:15},
+    3: {name:"Final Round", total:10}
+};
+
+let competitionId = null;
+let rounds = [];
+let questions = [];
+let actualQuestions = [];
+let demoQuestions = [];
+
+let demoMode = false;
+let demoIndex = 0;
+
+let teams = [];
+let roundId = null;
+let roundNumber = 1;
+let questionIndex = 0;
+let questionCompleted = false;
+let history = [];
+let savingScore = false;
+
+/* SCREEN NAVIGATION */
+
+function show(id) {
+
+    ["setupScreen", "quizScreen", "resultScreen", "finalScreen"]
+        .forEach(x => {
+            document.getElementById(x).classList.add("hidden");
+        });
+
+    document.getElementById(id).classList.remove("hidden");
+
+    document.body.classList.toggle(
+        "quiz-active",
+        id === "quizScreen"
+    );
+}
+
+/* REFRESH AND CLOSE TAB WARNING */
+
+window.addEventListener("beforeunload", function(event) {
+
+    if (document.body.classList.contains("quiz-active")) {
+
+        event.preventDefault();
+        event.returnValue = "";
+    }
+
+});
+
+/* API HEADERS */
+
+function apiHeaders() {
+
+    const token =
+        localStorage.getItem("adminToken") ||
+        sessionStorage.getItem("adminToken");
+
+    return {
+        "Content-Type": "application/json",
+        ...(token ? {"Authorization": "Bearer " + token} : {})
+    };
+}
+
+/* HTML ESCAPE */
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    }[c]));
+}
+
+/* GET FULL TEXT ANSWER */
+
+function getCorrectAnswer(question) {
+
+    return String(
+        question.correct_answer ??
+        question.answer ??
+        ""
+    ).trim();
+}
+
+/* API SCORE REQUEST */
+
+async function updateDatabaseScore(teamId, change) {
+
+    const response = await fetch(API + "/score", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify({
+            team_id: teamId,
+            round_number: roundNumber,
+            change: change
+        })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to save score.");
+    }
+
+    return data;
+}
+
+/* RESET ALL SCORES IN MYSQL */
+
+async function resetDatabaseScores() {
+
+    const response = await fetch(API + "/reset-scores", {
+        method: "POST",
+        headers: apiHeaders()
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(
+            data.message || "Unable to reset previous scores."
+        );
+    }
+
+    return data;
+}
+
+/* LOAD SAVED LEADERBOARD SCORES */
+
+async function loadSavedScores() {
+
+    const response = await fetch(
+        API + "/leaderboard",
+        {headers: apiHeaders()}
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load saved scores.");
+    }
+
+    return data.teams || [];
+}
+
+/* LOAD COMPETITIONS */
+
+async function loadCompetitions() {
+
+    try {
+
+        const response = await fetch(API + "/competitions", {
+            headers: apiHeaders()
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load competitions.");
+        }
+
+        const select = document.getElementById("competitionSelect");
+
+        select.innerHTML =
+            '<option value="">Select Competition</option>';
+
+        (data.competitions || []).forEach(c => {
+
+            const option = document.createElement("option");
+
+            option.value = c.competition_id;
+            option.textContent = c.competition_name;
+
+            select.appendChild(option);
+
+        });
+
+        if (!data.competitions || !data.competitions.length) {
+            document.getElementById("setupMessage").textContent =
+                "No competitions found.";
+        }
+
+    } catch(error) {
+
+        console.error("Competition loading error:", error);
+
+        document.getElementById("setupMessage").textContent =
+            "Unable to load competitions: " + error.message;
+    }
+}
+
+/* LOAD ROUNDS */
+
+document.getElementById("competitionSelect")
+    .addEventListener("change", loadRounds);
+
+async function loadRounds() {
+
+    competitionId =
+        document.getElementById("competitionSelect").value;
+
+    const select = document.getElementById("roundSelect");
+
+    select.innerHTML =
+        '<option value="">Loading rounds...</option>';
+
+    if (!competitionId) {
+        select.innerHTML = '<option value="">Select Round</option>';
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            API + "/rounds?competition_id=" + encodeURIComponent(competitionId),
+            {headers:apiHeaders()}
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Unable to load rounds.");
+        }
+
+        rounds = data.rounds || [];
+
+        select.innerHTML =
+            '<option value="">Select Round</option>';
+
+        rounds.forEach(r => {
+
+            const option = document.createElement("option");
+
+            option.value = r.round_id;
+            option.textContent = r.round_name;
+
+            select.appendChild(option);
+
+        });
+
+    } catch(error) {
+
+        console.error("Round loading error:", error);
+
+        select.innerHTML =
+            '<option value="">Unable to load rounds</option>';
+    }
+}
+
+/* LOAD DEMO QUESTIONS FROM MYSQL */
+
+async function loadDemoQuestions() {
+
+    const response = await fetch(
+        API + "/demo-questions",
+        {headers: apiHeaders()}
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(
+            data.message || "Unable to load demo questions."
+        );
+    }
+
+    demoQuestions =
+        data.demoQuestions ||
+        data.demo_questions ||
+        data.questions ||
+        [];
+
+    return demoQuestions;
+}
+
+/* LOAD ACTUAL QUESTIONS */
+
+async function loadActualQuestions(selectedRoundId) {
+
+    const response = await fetch(
+        API + "/questions?round_id=" +
+        encodeURIComponent(selectedRoundId),
+        {headers: apiHeaders()}
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(
+            data.message || "Unable to load round questions."
+        );
+    }
+
+    return data.questions || [];
+}
+
+/* LOAD TEAMS */
+
+async function loadTeams() {
+
+    const response = await fetch(API + "/teams");
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load teams.");
+    }
+
+    return data.teams || [];
+}
+
+/* START NEW QUIZ - RESET SCORES */
+
+async function startQuiz() {
+
+    competitionId =
+        document.getElementById("competitionSelect").value;
+
+    roundId =
+        document.getElementById("roundSelect").value;
+
+    if (!competitionId || !roundId) {
+        alert("Please select a competition and round.");
+        return;
+    }
+
+    const selectedRound = rounds.find(
+        r => String(r.round_id) === String(roundId)
+    );
+
+    if (!selectedRound) {
+        alert("Round not found.");
+        return;
+    }
+
+    roundNumber = Number(selectedRound.round_number);
+
+    if (![1, 2, 3].includes(roundNumber)) {
+        alert("Invalid round number.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "START A NEW GAME?\n\n" +
+        "All previous scores for every team will be reset to 0.\n\n" +
+        "This action cannot be undone.\n\n" +
+        "Do you want to continue?"
+    );
+
+    if (!confirmed) return;
+
+    const playButton = document.querySelector(
+        "#setupScreen button.primary"
+    );
+
+    const setupMessage = document.getElementById("setupMessage");
+
+    playButton.disabled = true;
+    playButton.textContent = "Loading...";
+    setupMessage.textContent = "";
+
+    try {
+
+        const [
+            loadedQuestions,
+            loadedTeams
+        ] = await Promise.all([
+            loadActualQuestions(roundId),
+            loadTeams()
+        ]);
+
+        if (!loadedQuestions.length) {
+            throw new Error("No questions are available for this round.");
+        }
+
+        if (!loadedTeams.length) {
+            throw new Error("Please register teams first.");
+        }
+
+        let loadedDemoQuestions = [];
+
+        if (roundNumber === 1) {
+
+            try {
+
+                loadedDemoQuestions = await loadDemoQuestions();
+
+            } catch(error) {
+
+                console.error("Demo questions:", error);
+
+                throw new Error(
+                    "Unable to load demo questions: " + error.message
+                );
+            }
+        }
+
+        await resetDatabaseScores();
+
+        actualQuestions = loadedQuestions;
+        demoQuestions = loadedDemoQuestions;
+
+        teams = loadedTeams.map(t => ({
+            id: t.id,
+            name: t.team_name,
+            score: 0,
+            totalScore: 0,
+            answered: 0,
+            roundScores: {
+                1: 0,
+                2: 0,
+                3: 0
+            }
+        }));
+
+        history = [];
+        questionIndex = 0;
+        questionCompleted = false;
+        savingScore = false;
+        demoIndex = 0;
+
+        localStorage.removeItem("brainBattelQuizState");
+
+        if (roundNumber === 1 && demoQuestions.length > 0) {
+
+            demoMode = true;
+            questions = demoQuestions;
+
+        } else {
+
+            demoMode = false;
+            questions = actualQuestions;
+        }
+
+        show("quizScreen");
+
+        renderQuestion();
+        updateScoreboard();
+
+    } catch(error) {
+
+        console.error("Start quiz error:", error);
+
+        alert("Unable to start quiz:\n\n" + error.message);
+
+        setupMessage.textContent = error.message;
+
+    } finally {
+
+        playButton.disabled = false;
+        playButton.textContent = "▶ PLAY QUIZ";
+    }
+}
+
+/* DISPLAY QUESTION */
+
+function renderQuestion() {
+
+    const q = questions[questionIndex];
+
+    if (!q) {
+        finishRound();
+        return;
+    }
+
+    const info = ROUND_INFO[roundNumber] || {
+        name: "Round " + roundNumber,
+        total: questions.length
+    };
+
+    if (demoMode) {
+
+        document.getElementById("roundBadge").textContent =
+            "🧪 DEMO QUESTIONS";
+
+        document.getElementById("roundTitle").textContent =
+            "Practice Questions";
+
+        document.getElementById("questionBadge").textContent =
+            "Demo Question " + (questionIndex + 1) +
+            " of " + questions.length;
+
+        document.getElementById("questionNumber").textContent =
+            "Demo Question " + (questionIndex + 1) +
+            " of " + questions.length;
+
+        document.getElementById("scoreRoundTitle").textContent =
+            "Practice Mode";
+
+        document.getElementById("scoringCard").classList.add("hidden");
+
+        document.getElementById("demoControls").classList.remove("hidden");
+
+        document.getElementById("demoNotice").classList.remove("hidden");
+
+        document.getElementById("nextDemoButton").classList.toggle(
+            "hidden",
+            questionIndex >= questions.length - 1
+        );
+
+        document.getElementById("startActualButton").classList.toggle(
+            "hidden",
+            questionIndex < questions.length - 1
+        );
+
+    } else {
+
+        document.getElementById("roundBadge").textContent =
+            "🏆 " + info.name;
+
+        document.getElementById("roundTitle").textContent =
+            info.name;
+
+        document.getElementById("questionBadge").textContent =
+            "Question " + (questionIndex + 1) +
+            " of " + questions.length;
+
+        document.getElementById("questionNumber").textContent =
+            "Question " + (questionIndex + 1) +
+            " of " + questions.length;
+
+        document.getElementById("scoreRoundTitle").textContent =
+            info.name + " Scoreboard";
+
+        document.getElementById("scoringCard").classList.remove("hidden");
+
+        document.getElementById("demoControls").classList.add("hidden");
+
+        document.getElementById("demoNotice").classList.add("hidden");
+    }
+
+    document.getElementById("progressBar").style.width =
+        ((questionIndex + 1) / questions.length * 100) + "%";
+
+    document.getElementById("questionText").textContent =
+        q.question_text || "";
+
+    const answerElement = document.getElementById("answerText");
+
+    answerElement.textContent = "";
+    answerElement.classList.remove("visible");
+
+    document.getElementById("message").textContent = "";
+
+    questionCompleted = false;
+
+    renderTeamButtons();
+    saveState();
+}
+
+/* NEXT DEMO QUESTION */
+
+function nextDemoQuestion() {
+
+    if (!demoMode) return;
+
+    if (questionIndex < questions.length - 1) {
+        questionIndex++;
+        renderQuestion();
+    }
+}
+
+/* START ACTUAL ROUND AFTER DEMO */
+
+function startActualRound() {
+
+    if (!demoMode) return;
+
+    demoMode = false;
+    questions = actualQuestions;
+
+    questionIndex = 0;
+    questionCompleted = false;
+    history = [];
+
+    teams.forEach(team => {
+        team.answered = 0;
+    });
+
+    renderQuestion();
+    updateScoreboard();
+}
+
+/* SHOW CORRECT ANSWER */
+
+function showAnswer() {
+
+    const q = questions[questionIndex];
+
+    if (!q) return;
+
+    const answer = getCorrectAnswer(q);
+
+    const answerElement = document.getElementById("answerText");
+
+    answerElement.classList.add("visible");
+
+    if (!answer) {
+
+        answerElement.textContent =
+            "Correct answer is not configured.";
+
+        return;
+    }
+
+    answerElement.textContent =
+        "Correct Answer: " + answer;
+}
+
+/* TEAM BUTTONS */
+
+function renderTeamButtons() {
+
+    const container = document.getElementById("teamButtons");
+
+    container.innerHTML = "";
+
+    teams.forEach((team, index) => {
+
+        const button = document.createElement("button");
+
+        button.className = "team-btn";
+
+        button.innerHTML = `
+            ${escapeHTML(team.name)}
+            <small>${team.score} marks</small>
+        `;
+
+        button.disabled = questionCompleted || savingScore;
+
+        button.onclick = () => awardMarks(index);
+
+        container.appendChild(button);
+    });
+}
+
+/* AWARD MARKS — SAVE TO MYSQL */
+
+async function awardMarks(index) {
+
+    if (demoMode || questionCompleted || savingScore) return;
+
+    const team = teams[index];
+
+    if (!team) return;
+
+    savingScore = true;
+    renderTeamButtons();
+
+    try {
+
+        await updateDatabaseScore(team.id, MARKS);
+
+        history.push({
+            questionIndex,
+            teamIndex: index,
+            marks: MARKS,
+            answered: 1,
+            roundNumber
+        });
+
+        team.score += MARKS;
+        team.totalScore += MARKS;
+        team.roundScores[roundNumber] += MARKS;
+        team.answered += 1;
+
+        questionCompleted = true;
+
+        document.getElementById("message").textContent =
+            "✅ " + team.name + " gets +" + MARKS +
+            " marks! Saved to database.";
+
+        saveState();
+        updateScoreboard();
+
+    } catch(error) {
+
+        console.error("Score saving error:", error);
+
+        alert(
+            "Unable to save marks to MySQL.\n" +
+            error.message +
+            "\n\nPlease check your backend server."
+        );
+
+    } finally {
+
+        savingScore = false;
+        renderTeamButtons();
+    }
+}
+
+/* NO ONE ANSWERED */
+
+function noOneAnswered() {
+
+    if (demoMode || questionCompleted || savingScore) return;
+
+    history.push({
+        questionIndex,
+        teamIndex: -1,
+        marks: 0,
+        answered: 0,
+        roundNumber
+    });
+
+    questionCompleted = true;
+
+    document.getElementById("message").textContent =
+        "No marks awarded for this question.";
+
+    saveState();
+    updateScoreboard();
+}
+
+/* UNDO — REVERSE MYSQL SCORE */
+
+async function undoScore() {
+
+    if (demoMode || savingScore) return;
+
+    const last = history[history.length - 1];
+
+    if (!last) {
+        alert("Nothing to undo.");
+        return;
+    }
+
+    savingScore = true;
+    renderTeamButtons();
+
+    try {
+
+        if (last.teamIndex !== -1) {
+
+            const team = teams[last.teamIndex];
+
+            await updateDatabaseScore(team.id, -last.marks);
+
+            team.score -= last.marks;
+            team.totalScore -= last.marks;
+            team.roundScores[last.roundNumber] -= last.marks;
+            team.answered -= last.answered;
+        }
+
+        history.pop();
+
+        questionIndex = last.questionIndex;
+        questionCompleted = false;
+
+        document.getElementById("message").textContent =
+            "↶ Previous action undone and database updated.";
+
+        saveState();
+        renderQuestion();
+        updateScoreboard();
+
+    } catch(error) {
+
+        console.error("Undo error:", error);
+
+        alert(
+            "Unable to undo the saved score.\n" + error.message
+        );
+
+    } finally {
+
+        savingScore = false;
+        renderTeamButtons();
+    }
+}
+
+/* NEXT QUESTION */
+
+function nextQuestion() {
+
+    if (demoMode || savingScore) return;
+
+    if (!questionCompleted) {
+
+        alert(
+            "First select the team that answered correctly, or click No One Answered."
+        );
+
+        return;
+    }
+
+    questionIndex++;
+
+    if (questionIndex >= questions.length) {
+        finishRound();
+        return;
+    }
+
+    renderQuestion();
+    updateScoreboard();
+}
+
+/* UPDATE SCOREBOARD */
+
+function updateScoreboard() {
+
+    const tbody = document.getElementById("scoreboard");
+
+    const sorted = [...teams].sort(
+        (a, b) => b.score - a.score
+    );
+
+    tbody.innerHTML = sorted.map((team, index) => `
+        <tr>
+            <td>${index + 1}</td>
+            <td>${escapeHTML(team.name)}</td>
+            <td>${team.answered}</td>
+            <td>${team.score}</td>
+        </tr>
+    `).join("");
+
+    renderTeamButtons();
+}
+
+/* RENAME TEAMS */
+
+function renameTeams() {
+
+    teams.forEach(team => {
+
+        const name = prompt(
+            "Enter team name:",
+            team.name
+        );
+
+        if (name !== null && name.trim()) {
+            team.name = name.trim();
+        }
+    });
+
+    saveState();
+    updateScoreboard();
+}
+
+/* FINISH ROUND */
+
+function finishRound() {
+
+    show("resultScreen");
+
+    const sorted = [...teams].sort(
+        (a, b) => b.score - a.score
+    );
+
+    document.getElementById("resultTitle").textContent =
+        "Round " + roundNumber + " Completed";
+
+    document.getElementById("resultTable").innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Team Name</th>
+                    <th>Answered</th>
+                    <th>Round Marks</th>
+                    <th>Total Marks</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                ${sorted.map((t, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHTML(t.name)}</td>
+                        <td>${t.answered}</td>
+                        <td>${t.score}</td>
+                        <td>${t.totalScore}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+/* CONTINUE TO NEXT ROUND */
+
+function continueRound() {
+
+    if (roundNumber >= 3) {
+        showFinalResults();
+        return;
+    }
+
+    const sorted = [...teams].sort(
+        (a, b) => b.score - a.score
+    );
+
+    const qualified = prompt(
+        "How many teams should qualify for the next round?",
+        "3"
+    );
+
+    if (qualified === null) return;
+
+    const count = Math.max(
+        1,
+        Math.min(sorted.length, parseInt(qualified) || 3)
+    );
+
+    const keepIds = new Set(
+        sorted.slice(0, count).map(t => t.id)
+    );
+
+    teams = teams.filter(
+        t => keepIds.has(t.id)
+    );
+
+    const nextRoundNumber = roundNumber + 1;
+
+    const nextRound = rounds.find(
+        r => Number(r.round_number) === nextRoundNumber
+    );
+
+    if (!nextRound) {
+        alert("Next round is not available.");
+        return;
+    }
+
+    roundNumber = nextRoundNumber;
+    roundId = nextRound.round_id;
+
+    questionIndex = 0;
+    history = [];
+    questionCompleted = false;
+
+    loadNextRoundQuestions();
+}
+
+/* LOAD NEXT ROUND QUESTIONS */
+
+async function loadNextRoundQuestions() {
+
+    try {
+
+        const [
+            loadedQuestions,
+            savedScores
+        ] = await Promise.all([
+            loadActualQuestions(roundId),
+            loadSavedScores()
+        ]);
+
+        if (!loadedQuestions.length) {
+            alert("No questions found for this round.");
+            return;
+        }
+
+        teams.forEach(team => {
+
+            const saved = savedScores.find(
+                s => Number(s.team_id) === Number(team.id)
+            );
+
+            if (saved) {
+
+                team.roundScores[1] =
+                    Number(saved.round1_score || 0);
+
+                team.roundScores[2] =
+                    Number(saved.round2_score || 0);
+
+                team.roundScores[3] =
+                    Number(saved.round3_score || 0);
+
+                team.score =
+                    Number(saved["round" + roundNumber + "_score"] || 0);
+
+                team.totalScore =
+                    Number(saved.total_score || 0);
+
+            } else {
+
+                team.score = 0;
+                team.totalScore = 0;
+            }
+
+            team.answered = 0;
+        });
+
+        questions = loadedQuestions;
+        actualQuestions = loadedQuestions;
+
+        demoMode = false;
+        questionCompleted = false;
+
+        show("quizScreen");
+
+        renderQuestion();
+        updateScoreboard();
+
+    } catch(error) {
+
+        console.error(error);
+
+        alert(
+            "Unable to load next round questions: " +
+            error.message
+        );
+    }
+}
+
+/* FINAL RESULTS */
+
+function showFinalResults() {
+
+    const sorted = [...teams].sort(
+        (a, b) => b.totalScore - a.totalScore
+    );
+
+    show("finalScreen");
+
+    const medals = ["🥇", "🥈", "🥉"];
+
+    document.getElementById("finalResults").innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Team</th>
+                    <th>Round 1</th>
+                    <th>Round 2</th>
+                    <th>Round 3</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${sorted.map((t, i) => `
+                    <tr>
+                        <td>${medals[i] || "🏅"} ${i + 1}</td>
+                        <td>${escapeHTML(t.name)}</td>
+                        <td>${t.roundScores[1]}</td>
+                        <td>${t.roundScores[2]}</td>
+                        <td>${t.roundScores[3]}</td>
+                        <td>${t.totalScore}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+/* DOWNLOAD RESULTS */
+
+function downloadResults() {
+
+    const rows = [
+        [
+            "Rank",
+            "Team Name",
+            "Answered",
+            "Round Marks",
+            "Total Marks"
+        ],
+
+        ...[...teams]
+            .sort((a, b) => b.score - a.score)
+            .map((t, i) => [
+                i + 1,
+                t.name,
+                t.answered,
+                t.score,
+                t.totalScore
+            ])
+    ];
+
+    const csv = rows.map(row =>
+        row.map(value =>
+            '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(",")
+    ).join("\n");
+
+    const blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+
+    link.download =
+        "BRAIN_BATTEL_Round_" +
+        roundNumber +
+        "_Results.csv";
+
+    link.click();
+
+    URL.revokeObjectURL(link.href);
+}
+
+/* SAVE QUIZ STATE */
+
+function saveState() {
+
+    localStorage.setItem(
+        "brainBattelQuizState",
+        JSON.stringify({
+            teams,
+            roundNumber,
+            questionIndex,
+            history
+        })
+    );
+}
+
+/* CHANGE ROUND */
+
+function changeRound() {
+
+    if (confirm("Return to round selection?")) {
+        show("setupScreen");
+    }
+}
+
+/* FULL SCREEN */
+
+async function toggleFullscreen() {
+
+    try {
+
+        if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+        } else {
+            await document.exitFullscreen();
+        }
+
+    } catch(error) {
+
+        alert("Full screen is not available in this browser.");
+    }
+}
+
+/* INITIAL LOAD */
+
+loadCompetitions();
+
+</script>
+
+    <script src="popup.js"></script>
+</body>
+</html>
+
+
